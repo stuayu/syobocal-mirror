@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { episodeRows, slotOf, stationRuns } from '../src/lib/summary';
+import { episodeRows, notices, slotOf, stationRuns } from '../src/lib/summary';
 import type { ApiProgram } from '../src/lib/types';
 
 const program = (ch_id: number, start: string, count: number | null, flag = 0): ApiProgram =>
@@ -26,4 +26,18 @@ test('局ごとに、多い放送枠と話数の範囲を出し、再放送は�
 test('話数ごとに最初の局と局数を出す', () => {
   const rows = episodeRows([{ count: 1, subtitle: 'はじまり' }, { count: 2, subtitle: 'つぎ' }], list);
   expect(rows.map((r) => [r.count, r.subtitle, r.ch_id, r.stations])).toEqual([[1, 'はじまり', undefined, 0], [2, 'つぎ', 4, 2], [3, '', 4, 1], [4, '', 4, 1]]);
+});
+
+test('繰り下げと、まとめたコメントを新しい順に出す。重要なものは先', () => {
+  const at = (start: string, comment: string, offset = 0) => ({ ...program(4, start, 1), comment, offset });
+  const { shifted, notes } = notices([
+    at('2023-10-01T00:00:00+09:00', '!野球延長', 1800),
+    at('2023-10-08T00:00:00+09:00', '配信あり'),
+    at('2023-10-15T00:00:00+09:00', '配信あり'),
+    at('2023-10-22T00:00:00+09:00', 'https://example.com/'),
+  ]);
+  expect(shifted.map((p) => p.offset)).toEqual([1800]);
+  expect(notes.map((n) => [n.text, n.important, n.total, n.latest.start.slice(0, 10)])).toEqual([
+    ['野球延長', true, 1, '2023-10-01'], ['配信あり', false, 2, '2023-10-15'],
+  ]);
 });

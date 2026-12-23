@@ -7,7 +7,7 @@ export const two = (n: number) => String(n).padStart(2, '0');
 
 export function selectionOf(program: Program, channel?: ChannelInfo): Selection {
   return {
-    key: programKey(program), tid: program.tid, flag: program.flag ?? 0, title: titleOf(program), channel: channel?.name ?? '',
+    key: programKey(program), tid: program.tid, count: program.count, flag: program.flag ?? 0, title: titleOf(program), channel: channel?.name ?? '',
     start: program.start, end: program.end, offset: program.offset ?? 0, time: '',
     relayed: program.relayed ? program.relay : undefined, annict: program.annict,
     sub: [program.count ? `第${program.count}回` : '', program.subtitle ?? ''].filter(Boolean).join(' '),

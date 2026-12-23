@@ -83,6 +83,7 @@ export interface Selection {
   tid: number;
   title: string;
   channel: string;
+  count?: number | null;
   sub: string;
   note: string;
   flag: number;

@@ -6,11 +6,12 @@ import type { ApiProgram, TitleDetail } from '../lib/types';
 import { open } from '../composables/panel';
 import BroadcastList from './BroadcastList.vue';
 import FlagTags from './FlagTags.vue';
+import Notices from './Notices.vue';
 import RichText from './RichText.vue';
 import WikiLines from './WikiLines.vue';
 
 // 作品の詳しい情報。詳細パネルと作品ページで使う。
-const props = defineProps<{ title: TitleDetail; programs: ApiProgram[]; names: Map<number, string>; inPanel?: boolean }>();
+const props = defineProps<{ title: TitleDetail; programs: ApiProgram[]; names: Map<number, string>; inPanel?: boolean; station?: string }>();
 
 // 本家の見出しは「オープニングテーマ」と「オープニング2「曲名」」の両方がある。
 const SONG = /^(オープニング|エンディング|主題歌|挿入歌|挿入曲)/;
@@ -77,42 +78,23 @@ function related(event: MouseEvent, r: TitleDetail['related'][number]) {
 </script>
 
 <template>
-  <p v-if="reading" class="reading">{{ reading }}</p>
-  <dl v-if="facts.length" class="overview">
-    <div v-for="[name, value] in facts" :key="name"><dt>{{ name }}</dt><dd>{{ value }}</dd></div>
-  </dl>
-  <p class="links source"><span v-for="(link, i) in links" :key="i"><RichText :parts="[link]" /></span></p>
-
-  <details v-if="title.related.length" open>
-    <summary>シリーズ・関連作品 ({{ title.related.length }})</summary>
-    <ul>
-      <li v-for="r in title.related" :key="r.tid">
-        <RouterLink v-slot="{ href, navigate }" :to="`/titles/${r.tid}`" custom>
-          <a :href="href" @click="inPanel ? related($event, r) : navigate($event)">{{ r.title }}</a>
-        </RouterLink>
-        <template v-if="when(r)"> ({{ when(r) }})</template>
-      </li>
-    </ul>
-  </details>
+  <template v-if="!inPanel">
+    <p v-if="reading" class="reading">{{ reading }}</p>
+    <dl v-if="facts.length" class="overview">
+      <div v-for="[name, value] in facts" :key="name"><dt>{{ name }}</dt><dd>{{ value }}</dd></div>
+    </dl>
+    <p class="links source"><span v-for="(link, i) in links" :key="i"><RichText :parts="[link]" /></span></p>
+  </template>
+  <Notices :programs="programs" :names="names" :station="station" />
   <template v-if="upcoming.length">
     <h3>これからの放送</h3>
     <BroadcastList :programs="upcoming" :names="names" />
   </template>
 
-  <details v-if="runs.length" open>
-    <summary>局ごとの放送 ({{ runs.length }})</summary>
-    <table class="data runs">
-      <thead><tr><th>局</th><th>放送枠</th><th>開始</th><th class="wide">最終</th><th>話数</th></tr></thead>
-      <tbody>
-        <tr v-for="r in runs" :key="`${r.ch_id} ${r.rerun}`">
-          <td><RouterLink :to="`/channels/${r.ch_id}/${dayOf(r.first)}`">{{ names.get(r.ch_id) }}</RouterLink><FlagTags v-if="r.rerun" :flag="8" /></td>
-          <td>{{ r.slot }}</td>
-          <td>{{ date(r.first) }}</td>
-          <td class="wide">{{ date(r.last) }}</td>
-          <td>{{ span(r.from, r.to) }}</td>
-        </tr>
-      </tbody>
-    </table>
+  <details v-if="past.length" open>
+    <summary>過去の放送 ({{ past.length }})</summary>
+    <BroadcastList :programs="all ? past : past.slice(0, 15)" :names="names" />
+    <button v-if="!all && past.length > 15" type="button" class="more-button" @click="all = true">残り {{ past.length - 15 }} 件を表示</button>
   </details>
 
   <details v-if="episodes.length" open>
@@ -131,12 +113,41 @@ function related(event: MouseEvent, r: TitleDetail['related'][number]) {
     </table>
   </details>
 
-  <details v-if="past.length">
-    <summary>過去の放送をすべて見る ({{ past.length }})</summary>
-    <BroadcastList :programs="all ? past : past.slice(0, 15)" :names="names" />
-    <button v-if="!all && past.length > 15" type="button" class="more-button" @click="all = true">残り {{ past.length - 15 }} 件を表示</button>
+  <details v-if="runs.length" open>
+    <summary>局ごとの放送 ({{ runs.length }})</summary>
+    <table class="data runs">
+      <thead><tr><th>局</th><th>放送枠</th><th>開始</th><th class="wide">最終</th><th>話数</th></tr></thead>
+      <tbody>
+        <tr v-for="r in runs" :key="`${r.ch_id} ${r.rerun}`">
+          <td><RouterLink :to="`/channels/${r.ch_id}/${dayOf(r.first)}`">{{ names.get(r.ch_id) }}</RouterLink><FlagTags v-if="r.rerun" :flag="8" /></td>
+          <td>{{ r.slot }}</td>
+          <td>{{ date(r.first) }}</td>
+          <td class="wide">{{ date(r.last) }}</td>
+          <td>{{ span(r.from, r.to) }}</td>
+        </tr>
+      </tbody>
+    </table>
   </details>
 
+  <p v-if="inPanel && reading" class="reading">{{ reading }}</p>
+  <template v-if="inPanel">
+    <dl v-if="facts.length" class="overview">
+      <div v-for="[name, value] in facts" :key="name"><dt>{{ name }}</dt><dd>{{ value }}</dd></div>
+    </dl>
+    <p class="links source"><span v-for="(link, i) in links" :key="i"><RichText :parts="[link]" /></span></p>
+  </template>
+
+  <details v-if="title.related.length" open>
+    <summary>シリーズ・関連作品 ({{ title.related.length }})</summary>
+    <ul>
+      <li v-for="r in title.related" :key="r.tid">
+        <RouterLink v-slot="{ href, navigate }" :to="`/titles/${r.tid}`" custom>
+          <a :href="href" @click="inPanel ? related($event, r) : navigate($event)">{{ r.title }}</a>
+        </RouterLink>
+        <template v-if="when(r)"> ({{ when(r) }})</template>
+      </li>
+    </ul>
+  </details>
   <!-- 主題歌は曲名と歌を並べ、作詞などは開くと出る。 -->
   <details v-if="songs.length" :open="songs.length <= 8">
     <summary>主題歌・挿入歌 ({{ songs.length }})</summary>

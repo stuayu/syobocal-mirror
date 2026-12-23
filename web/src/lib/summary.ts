@@ -1,5 +1,5 @@
 // 作品の放送予定を、局ごと・話数ごとの表にまとめる。
-import { clock, dayOf, weekday } from './layout';
+import { clock, dayOf, delay, noteText, weekday } from './layout';
 import type { ApiProgram } from './types';
 
 const RERUN = 8;
@@ -77,4 +77,30 @@ export function episodeRows(subtitles: { count: number; subtitle: string }[], pr
     item.channels.add(p.ch_id);
   }
   return [...rows.values()].sort((a, b) => a.count - b.count).map(({ channels, ...item }) => ({ ...item, stations: channels.size }));
+}
+
+export interface Note {
+  text: string;
+  /** 本家で「!」を付けた、重要なコメント。 */
+  important: boolean;
+  /** 同じ文が付いた放送のうち、一番新しいもの。 */
+  latest: ApiProgram;
+  total: number;
+}
+
+/** 放送ごとに変わる情報: 繰り下げ・繰り上げと、コメント (同じ文はまとめる)。 */
+export function notices(programs: ApiProgram[]): { shifted: ApiProgram[]; notes: Note[] } {
+  const newest = [...programs].sort((a, b) => Date.parse(b.start) - Date.parse(a.start));
+  const notes = new Map<string, Note>();
+  for (const p of newest) {
+    const text = noteText(p.comment);
+    if (!text) continue;
+    const note = notes.get(text);
+    if (note) note.total += 1;
+    else notes.set(text, { text, important: p.comment.startsWith('!'), latest: p, total: 1 });
+  }
+  return {
+    shifted: newest.filter((p) => delay(p.offset)),
+    notes: [...notes.values()].sort((a, b) => Number(b.important) - Number(a.important)),
+  };
 }
