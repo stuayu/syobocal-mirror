@@ -29,7 +29,7 @@ async function cacheFirst(request, name) {
 async function staleWhileRevalidate(event, name, key, notify) {
   const cache = await caches.open(name);
   const hit = await cache.match(key);
-  const update = fetch(event.request, { cache: 'no-cache' }).then(async (response) => {
+  const update = fetch(key, { cache: 'no-cache' }).then(async (response) => {
     if (!response.ok) return response;
     const changed = hit && hit.headers.get('etag') !== response.headers.get('etag');
     await cache.put(key, response.clone());
@@ -58,7 +58,7 @@ self.addEventListener('fetch', (event) => {
   } else if ((url.pathname.startsWith('/api/v1/') || url.pathname.startsWith('/ui/')) && !url.search) {
     event.respondWith(staleWhileRevalidate(event, DATA, request, true));
   } else if (request.mode === 'navigate') {
-    // 画面の HTML はどの URL でも同じ。
+    // 画面の描画はどの URL でも同じ殻でできるので、"/" の HTML を使い回す。
     event.respondWith(staleWhileRevalidate(event, STATIC, SHELL, false));
   }
 });

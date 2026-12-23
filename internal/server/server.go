@@ -53,11 +53,8 @@ func New(cfg config.Config, pool *pgxpool.Pool, dist fs.FS) (http.Handler, error
 		r.Use(s.rateLimit())
 	}
 	r.Get("/up", s.up)
-	r.Get("/robots.txt", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Cache-Control", "public, max-age=86400")
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		fmt.Fprint(w, "User-agent: *\nDisallow: /\n")
-	})
+	r.Get("/robots.txt", s.robots)
+	r.Get("/sitemap.xml", s.sitemap)
 	r.Get("/sw.js", s.serviceWorker)
 	r.Get("/assets/*", s.asset)
 	r.Get("/logos/{file}", s.logo)
@@ -75,7 +72,12 @@ func security(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
 		h.Set("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
-		h.Set("X-Robots-Tag", "noindex, nofollow")
+		// データの応答は検索結果に載せない。画面は HTML の側で決める。
+		for _, prefix := range []string{"/api/", "/db", "/ui/", "/up"} {
+			if strings.HasPrefix(r.URL.Path, prefix) {
+				h.Set("X-Robots-Tag", "noindex")
+			}
+		}
 		h.Set("Referrer-Policy", "no-referrer")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")

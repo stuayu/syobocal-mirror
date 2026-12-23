@@ -44,6 +44,7 @@ docker compose logs -f sync       # 取り込みの進み具合
 | `WEB_BIND` | `127.0.0.1` | Web を待ち受けるアドレス (`compose.lan.yaml` を重ねたときだけ) |
 | `WEB_PORT` | `3000` | Web を待ち受けるポート |
 | `RATE_LIMIT_PER_MINUTE` | `600` | 接続元ごとの 1 分あたりの上限。asset とロゴは数えない |
+| `SITE_URL` | 空 | 公開する URL。canonical とサイトマップに使う |
 | `TUNNEL_TOKEN` | 空 | Cloudflare Tunnel のトークン |
 | `SHOW_LOGOS` | `1` | `0` で放送局ロゴを表示しない |
 | `DEFAULT_AREA` | 空 (全局) | トップページの区分や地域。`kanto` `akita` `fukushima` `miyagi` `bs` `cs` `net` `radio` など |
@@ -220,7 +221,14 @@ go build ./cmd/goyomi    # web/dist を埋め込むので、画面を先に作�
 
 - 本家の [bot のルール](https://docs.cal.syoboi.jp/rule/bot/) を守ってください。User-Agent には、自分の案内ページと連絡先を使ってください。
 - 本家のデータの再配布条件は、公開する人が確認してください。
-- 検索エンジンには載らない設定 (`robots.txt` と `X-Robots-Tag`) にしています。
+
+## 検索エンジン
+
+作品・季節・放送局の一覧などは検索エンジンに登録できます。日付ごとの放送表と API の応答は登録されません。`SITE_URL` を設定すると `/sitemap.xml` と canonical を出力します。
+
+## ライセンス
+
+[MIT License](LICENSE)。`third_party/konomitv/` はそのディレクトリのライセンスに従います。放送局ロゴは各放送局の著作物・商標で、どちらのライセンスの対象でもありません。取得するデータは、しょぼいカレンダーと Annict の利用条件に従います。
 
 ## 連絡先
 

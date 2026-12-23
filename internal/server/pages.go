@@ -1,6 +1,8 @@
 package server
 
 import (
+	"context"
+	"fmt"
 	"net/http"
 	"regexp"
 	"time"
@@ -8,7 +10,7 @@ import (
 	"github.com/stuayu/syobocal-mirror/internal/jst"
 )
 
-// 画面の URL。どれも同じ中身の HTML を返し、表示はブラウザ側で行う。
+// 画面の URL。HTML は検索向けの情報だけが違い、表示はブラウザ側で行う。
 var (
 	schedulePage = regexp.MustCompile(`^/(?:week/(\d{4}-\d\d-\d\d)(?:/areas/[a-z_]{2,30})?(?:/time)?|` +
 		`schedule/(\d{4}-\d\d-\d\d)(?:/areas/[a-z_]{2,30}|/groups/\d+)?(?:/list)?|channels/\d+/(\d{4}-\d\d-\d\d))?$`)
@@ -40,11 +42,28 @@ func (s *server) page(w http.ResponseWriter, r *http.Request) {
 		s.notFoundPage(w, r)
 		return
 	}
+	ctx := context.WithoutCancel(r.Context())
+	res, err := s.cache.fetch(fmt.Sprintf("%d page %s", s.dataTime(ctx), r.URL.Path), time.Hour, func() (response, error) {
+		m, found, err := s.pageMeta(ctx, r.URL.Path)
+		if err != nil || !found {
+			return response{status: http.StatusNotFound}, err
+		}
+		return response{http.StatusOK, s.render(r.URL.Path, m)}, nil
+	})
+	// DB が使えないときはエラーにして、エッジに保存してある内容を返させる。
+	if err != nil {
+		s.fail(w, err)
+		return
+	}
+	if res.status != http.StatusOK {
+		s.notFoundPage(w, r)
+		return
+	}
 	cacheControl(w, 5*time.Minute, 5*time.Minute)
-	write(w, r, "text/html; charset=utf-8", http.StatusOK, s.shell)
+	write(w, r, "text/html; charset=utf-8", http.StatusOK, res.body)
 }
 
 func (s *server) notFoundPage(w http.ResponseWriter, r *http.Request) {
 	missing(w)
-	write(w, r, "text/html; charset=utf-8", http.StatusNotFound, s.shell)
+	write(w, r, "text/html; charset=utf-8", http.StatusNotFound, s.render(r.URL.Path, meta{title: "ページがありません", description: siteSummary}))
 }

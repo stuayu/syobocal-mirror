@@ -81,6 +81,8 @@ services:
       TRUST_CF_CONNECTING_IP: "1"
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
       SHOW_LOGOS: ${SHOW_LOGOS:-1}
+      # 公開する URL。canonical とサイトマップに使う。
+      SITE_URL: ${SITE_URL:-}
       DEFAULT_AREA: ${DEFAULT_AREA:-}
     healthcheck:
       test: ["CMD", "/app/goyomi", "health"]

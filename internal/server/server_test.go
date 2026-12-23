@@ -17,7 +17,7 @@ import (
 )
 
 var dist = fstest.MapFS{
-	"index.html":      {Data: []byte(`<!DOCTYPE html><div id="root" data-default-area="__DEFAULT_AREA__"></div>`)},
+	"index.html":      {Data: []byte(`<!DOCTYPE html><head><title>番組暦</title></head><noscript></noscript><div id="root" data-default-area="__DEFAULT_AREA__"></div>`)},
 	"sw.js":           {Data: []byte(`const VERSION = '__VERSION__'; const ASSETS = "__ASSETS__";`)},
 	"assets/app-a.js": {Data: []byte("x")},
 }
@@ -91,7 +91,7 @@ func TestRepeatedRequestsDoNotReachTheDatabase(t *testing.T) {
 	first := map[string]*httptest.ResponseRecorder{}
 	for _, path := range paths {
 		w := a.expect(path, 200)
-		if !strings.Contains(w.Header().Get("Cloudflare-CDN-Cache-Control"), "stale-if-error=604800") || strings.Contains(w.Header().Get("Cache-Control"), "s-maxage") || w.Header().Get("Set-Cookie") != "" || w.Header().Get("X-Robots-Tag") != "noindex, nofollow" {
+		if !strings.Contains(w.Header().Get("Cloudflare-CDN-Cache-Control"), "stale-if-error=604800") || strings.Contains(w.Header().Get("Cache-Control"), "s-maxage") || w.Header().Get("Set-Cookie") != "" || (w.Header().Get("X-Robots-Tag") == "noindex") != (strings.HasPrefix(path, "/api/") || strings.HasPrefix(path, "/db") || strings.HasPrefix(path, "/ui/")) {
 			t.Fatal(path, w.Header())
 		}
 		first[path] = w
@@ -196,7 +196,7 @@ func TestShellWorkerHeadersAndRateLimit(t *testing.T) {
 	if w := a.expect("/sw.js", 200); w.Header().Get("Cache-Control") != "no-cache" || !strings.Contains(w.Body.String(), "/assets/app-a.js") {
 		t.Error(w.Body)
 	}
-	if w := a.expect("/robots.txt", 200); !strings.Contains(w.Body.String(), "Disallow: /") {
+	if w := a.expect("/robots.txt", 200); !strings.Contains(w.Body.String(), "Disallow: /db\n") || strings.Contains(w.Body.String(), "Sitemap") {
 		t.Error(w.Body)
 	}
 	limited := a.get("/about")

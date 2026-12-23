@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -14,7 +15,7 @@ type Config struct {
 	Addr                                        string
 	RateLimit                                   int
 	TrustCF, ShowLogos, AutoMigrate             bool
-	DBWebPassword, DBSyncPassword               string
+	DBWebPassword, DBSyncPassword, SiteURL      string
 	DefaultArea, UserAgent, AnnictToken, ARMURL string
 	SyncInterval, AnnictInterval                time.Duration
 	StationsDir, PublicDir, ChannelMap          string
@@ -51,6 +52,7 @@ func Load() Config {
 		arm = "https://raw.githubusercontent.com/kawaiioverflow/arm/master/arm.json"
 	}
 	return Config{
+		SiteURL:     strings.TrimRight(os.Getenv("SITE_URL"), "/"),
 		AutoMigrate: env("AUTO_MIGRATE", "1") != "0", DBWebPassword: os.Getenv("DB_WEB_PASSWORD"), DBSyncPassword: os.Getenv("DB_SYNC_PASSWORD"),
 		DatabaseURL: env("DATABASE_URL", dsn.String()), Addr: env("ADDR", ":"+env("PORT", "3000")), RateLimit: limit,
 		TrustCF: os.Getenv("TRUST_CF_CONNECTING_IP") == "1", ShowLogos: env("SHOW_LOGOS", "1") != "0",
