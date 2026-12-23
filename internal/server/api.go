@@ -234,7 +234,7 @@ func (s *server) title(w http.ResponseWriter, r *http.Request) {
 			"tid": t.Tid, "title": t.Title, "short_title": t.ShortTitle, "yomi": t.TitleYomi, "en": t.TitleEn, "category": t.Cat,
 			"first_year": t.FirstYear, "first_month": t.FirstMonth, "first_end_year": t.FirstEndYear, "first_end_month": t.FirstEndMonth,
 			"first_channel": t.FirstCh, "keywords": t.Keywords, "comment": t.Comment, "subtitles": episodes, "annict_id": annictID,
-			"related": related, "last_update": jst.ISOPtr(t.LastUpdate),
+			"related": related, "rank": t.UserPointRank, "last_update": jst.ISOPtr(t.LastUpdate),
 		}, nil
 	})
 }

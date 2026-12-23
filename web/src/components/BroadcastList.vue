@@ -2,6 +2,7 @@
 import { dateTime, noteParts, noteText } from '../lib/layout';
 import type { ApiProgram } from '../lib/types';
 import DelayTag from './DelayTag.vue';
+import FlagTags from './FlagTags.vue';
 import RichText from './RichText.vue';
 
 defineProps<{ programs: ApiProgram[]; names: Map<number, string> }>();
@@ -11,6 +12,7 @@ defineProps<{ programs: ApiProgram[]; names: Map<number, string> }>();
   <ul>
     <li v-for="p in programs" :key="p.pid">
       {{ dateTime(Date.parse(p.start)) }} {{ names.get(p.ch_id) }}<template v-if="p.count"> #{{ p.count }}</template> {{ p.subtitle }}
+      <FlagTags :flag="p.flag" />
       <DelayTag :offset="p.offset" />
       <div v-if="noteText(p.comment)" class="comment"><RichText :parts="noteParts(p.comment)" /></div>
     </li>

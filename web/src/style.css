@@ -317,3 +317,31 @@ table.stations { width: 100%; table-layout: fixed; border-collapse: collapse; fo
   .stations td:last-child { color: var(--muted); }
 }
 .classes summary { min-height: 30px; font-size: .8rem; font-weight: 400; color: var(--muted); }
+
+/* 作品の概要と表。詳細パネルの幅に合わせて列を減らす。 */
+.title-page, .panel { container-type: inline-size; }
+dl.overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px; margin: 6px 0; }
+:is(.panel, .title-page) dl.overview { font-size: .82rem; }
+.overview div { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; }
+.overview dt { font-size: .7rem; color: var(--muted); }
+.overview dd { margin: 0; font-weight: 700; }
+table.data { width: 100%; border-collapse: collapse; font-size: .8rem; line-height: 1.4; margin-top: 4px; }
+.data th, .data td { padding: 2px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.data th { color: var(--muted); font-size: .72rem; }
+.data td:not(:first-child) { font-variant-numeric: tabular-nums; }
+.episodes td:first-child { text-align: right; width: 2.5em; }
+@container (max-width: 560px) { .data .wide { display: none; } }
+.keywords { display: flex; flex-wrap: wrap; gap: 4px; font-size: .75rem; }
+.keywords span { border: 1px solid var(--line); border-radius: 999px; padding: 0 8px; }
+abbr.flag { display: inline-block; margin: 0 2px; padding: 0 3px; border-radius: 3px; font-size: .7rem; font-weight: 700; line-height: 1.4; text-decoration: none; background: #5c626b; color: #fff; }
+abbr.flag2 { background: #1668c4; }
+abbr.flag4 { background: #b4232f; }
+abbr.flag1 { background: #9a6700; }
+/* 出演者と制作者は、幅があれば複数の列に詰める。主題歌の行も詰める。 */
+:is(.panel, .title-page) .credit dl { display: block; columns: 2 260px; column-gap: 24px; line-height: 1.5; }
+dl > div { display: contents; }
+.credit dl > div { display: grid; grid-template-columns: 9em minmax(0, 1fr); column-gap: .5em; break-inside: avoid; }
+.credit dt { color: var(--muted); }
+.credit dd { margin: 0; }
+:is(.panel, .title-page) .song summary { min-height: 28px; }
+:is(.panel, .title-page) .song { margin-top: 0; }

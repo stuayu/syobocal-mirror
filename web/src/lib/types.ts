@@ -66,6 +66,9 @@ export interface TitleDetail {
   comment: string;
   subtitles: { count: number; subtitle: string }[];
   annict_id: number | null;
+  short_title: string;
+  keywords: string;
+  rank: number | null;
   related: { tid: number; title: string; first_year: number | null; first_month: number | null }[];
 }
 

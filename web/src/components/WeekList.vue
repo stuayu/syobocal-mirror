@@ -7,6 +7,7 @@ import { programKey, titleOf, two } from '../lib/present';
 import { href, type State } from '../lib/schedule';
 import type { ChannelInfo, Program } from '../lib/types';
 import DelayTag from './DelayTag.vue';
+import FlagTags from './FlagTags.vue';
 import NavLink from './NavLink.vue';
 import ProgramLink from './ProgramLink.vue';
 import RelayTag from './RelayTag.vue';
@@ -37,6 +38,7 @@ const start = (program: Program, date: string) => {
           <div>
             <ProgramLink :program="p" :channel="channels.get(p.ch_id)">{{ titleOf(p) }}</ProgramLink>
             <span v-if="p.count" class="count"> #{{ p.count }}</span>
+            <FlagTags :flag="p.flag" />
             <DelayTag :offset="p.offset" />
             <RelayTag :program="p" />
             <small v-if="channels.get(p.ch_id)">

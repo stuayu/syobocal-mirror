@@ -6,6 +6,7 @@ import { clock, noteParts, noteText } from '../lib/layout';
 import { programKey, titleOf, two } from '../lib/present';
 import type { ChannelInfo, Program } from '../lib/types';
 import DelayTag from './DelayTag.vue';
+import FlagTags from './FlagTags.vue';
 import ProgramLink from './ProgramLink.vue';
 import RelayTag from './RelayTag.vue';
 import RichText from './RichText.vue';
@@ -27,6 +28,7 @@ const time = (program: Program) => {
         <p class="name">
           <ProgramLink :program="p" :channel="channels.get(p.ch_id)">{{ titleOf(p) }}</ProgramLink>
           <span v-if="p.count" class="count"> 第{{ p.count }}回</span>
+          <FlagTags :flag="p.flag" />
           <DelayTag :offset="p.offset" />
           <RelayTag :program="p" />
         </p>

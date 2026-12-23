@@ -19,10 +19,10 @@ const blocks = computed(() => {
 <template>
   <template v-for="(block, i) in blocks" :key="i">
     <dl v-if="block.pairs">
-      <template v-for="(pair, j) in block.pairs" :key="j">
+      <div v-for="(pair, j) in block.pairs" :key="j">
         <dt>{{ pair.key }}</dt>
         <dd><RichText :parts="pair.value!" /></dd>
-      </template>
+      </div>
     </dl>
     <h4 v-else-if="block.line!.heading !== undefined">{{ block.line!.heading }}</h4>
     <p v-else><RichText :parts="block.line!.text!" /></p>
