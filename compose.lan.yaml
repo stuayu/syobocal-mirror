@@ -6,8 +6,9 @@ services:
     ports:
       - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000"
     environment:
-      # 直接つながるので、接続元を名乗るヘッダは信用しない。
-      TRUST_CF_CONNECTING_IP: "0"
+      # 直接つながる相手は接続元を偽れるので、既定では信用しない。
+      # ホストの cloudflared から公開しつつ LAN でも開くときだけ 1 にする (LAN の利用者は回数制限を避けられる)。
+      TRUST_CF_CONNECTING_IP: ${TRUST_CF_CONNECTING_IP:-0}
 
 networks:
   lan: {}
