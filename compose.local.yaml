@@ -1,0 +1,6 @@
+# ホストで動かす cloudflared の接続先。compose.lan.yaml に重ねる (WEB_BIND には LAN のアドレスを指定する)。
+#   podman-compose -f compose.yaml -f compose.lan.yaml -f compose.local.yaml up -d db migrate web sync
+services:
+  web:
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"

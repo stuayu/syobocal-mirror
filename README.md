@@ -159,7 +159,7 @@ docker compose restart sync      # 取り込み (すぐ反映するなら docker
 4. URI Path が `/api/v1/` で始まるものには、Cache key で問い合わせ文字列を無視する設定も加えます (設定できるプランの場合)。
 5. Always Online は無効にします (有効だと `stale-if-error` が無視されます)。Always Use HTTPS と HSTS を有効にします。
 
-ホストで別途 cloudflared を動かしている場合は、`compose.lan.yaml` を重ねたまま、そのトンネルに `http://127.0.0.1:3000` への経路を足します。このときは `.env` に `TRUST_CF_CONNECTING_IP=1` を指定します (LAN から直接つなぐ人は回数制限を避けられます)。
+ホストで別途 cloudflared を動かしている場合は、`compose.lan.yaml` を重ねて、そのトンネルに `http://127.0.0.1:3000` への経路を足し、`.env` に `TRUST_CF_CONNECTING_IP=1` を指定します。LAN でも開くときは `WEB_BIND` に LAN のアドレスを指定し、`compose.local.yaml` も重ねます (LAN から直接つなぐ人は回数制限を避けられます)。
 
 ### 自宅サーバを止めている間
 
