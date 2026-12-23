@@ -339,7 +339,7 @@ abbr.flag4 { background: #b4232f; }
 abbr.flag1 { background: #9a6700; }
 /* 出演者と制作者は、幅があれば複数の列に詰める。主題歌の行も詰める。 */
 :is(.panel, .title-page) .credit dl { display: block; columns: 2 260px; column-gap: 24px; line-height: 1.5; }
-dl > div { display: contents; }
+dl:not(.overview) > div { display: contents; }
 .credit dl > div { display: grid; grid-template-columns: 9em minmax(0, 1fr); column-gap: .5em; break-inside: avoid; }
 .credit dt { color: var(--muted); }
 .credit dd { margin: 0; }
