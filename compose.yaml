@@ -1,0 +1,134 @@
+# 既定はポートを公開しない。外からの入口は Cloudflare Tunnel だけ。LAN から直接開くときは compose.lan.yaml を重ねる。
+x-app: &app
+  build: .
+  image: localhost/bangumi-goyomi:latest
+  restart: always
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 256
+
+x-env: &env
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_NAME: goyomi
+
+services:
+  db:
+    image: docker.io/library/postgres:19
+    restart: always
+    # 索引を使った読み取り向けの設定。SSD を前提にする。
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-256MB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-1GB}
+      - -c
+      - random_page_cost=1.1
+    shm_size: 256mb
+    read_only: true
+    tmpfs: [/var/run/postgresql, /tmp]
+    # 公式イメージが起動時に所有者を直して postgres に切り替えるための分だけ残す。
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: ${DB_MEMORY:-1g}
+    networks: [backend]
+    environment:
+      POSTGRES_USER: goyomi
+      POSTGRES_DB: goyomi
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?.env に DB_PASSWORD を設定してください}
+    volumes:
+      - pgdata19:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U goyomi -d goyomi"]
+      interval: 10s
+      retries: 10
+
+  # 表の変更と利用者の権限だけを、管理者で行って終了する。
+  migrate:
+    <<: *app
+    restart: on-failure
+    command: ["migrate"]
+    mem_limit: 256m
+    networks: [backend]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *env
+      DB_USER: goyomi
+      DB_PASSWORD: ${DB_PASSWORD:?.env に DB_PASSWORD を設定してください}
+      DB_WEB_PASSWORD: ${DB_WEB_PASSWORD:?.env に DB_WEB_PASSWORD を設定してください}
+      DB_SYNC_PASSWORD: ${DB_SYNC_PASSWORD:?.env に DB_SYNC_PASSWORD を設定してください}
+
+  web:
+    <<: *app
+    mem_limit: ${WEB_MEMORY:-512m}
+    # どちらも外へ出られないネットワーク。
+    networks: [backend, edge]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *env
+      DB_USER: goyomi_web
+      DB_PASSWORD: ${DB_WEB_PASSWORD:?.env に DB_WEB_PASSWORD を設定してください}
+      AUTO_MIGRATE: "0"
+      # 届くのは cloudflared からだけなので、接続元のヘッダを信用できる。
+      TRUST_CF_CONNECTING_IP: "1"
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
+      SHOW_LOGOS: ${SHOW_LOGOS:-1}
+      DEFAULT_AREA: ${DEFAULT_AREA:-}
+    healthcheck:
+      test: ["CMD", "/app/goyomi", "health"]
+      interval: 30s
+      retries: 5
+
+  sync:
+    <<: *app
+    mem_limit: ${SYNC_MEMORY:-512m}
+    networks: [backend, egress]
+    depends_on:
+      - web
+    command: ["sync"]
+    volumes:
+      - ./data/stations:/app/data/stations:ro,z
+    environment:
+      <<: *env
+      DB_USER: goyomi_sync
+      DB_PASSWORD: ${DB_SYNC_PASSWORD:?.env に DB_SYNC_PASSWORD を設定してください}
+      SYNC_USER_AGENT: ${SYNC_USER_AGENT:?.env に SYNC_USER_AGENT を設定してください}
+      SYNC_INTERVAL_SECONDS: ${SYNC_INTERVAL_SECONDS:-5}
+      ANNICT_INTERVAL_SECONDS: ${ANNICT_INTERVAL_SECONDS:-3}
+      ANNICT_TOKEN: ${ANNICT_TOKEN:-}
+      # 未設定なら既定の取得元、空にすると取得しない
+      ARM_URL: ${ARM_URL-https://raw.githubusercontent.com/kawaiioverflow/arm/master/arm.json}
+
+  cloudflared:
+    image: docker.io/cloudflare/cloudflared:latest
+    profiles: ["tunnel"]
+    restart: always
+    command: tunnel --no-autoupdate run
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: 256m
+    networks: [edge, egress]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on:
+      - web
+
+networks:
+  backend:
+    internal: true
+  edge:
+    internal: true
+  egress: {}
+
+volumes:
+  pgdata19:

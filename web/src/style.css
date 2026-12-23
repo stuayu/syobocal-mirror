@@ -1,0 +1,295 @@
+:root {
+  --bg: #fbfaf7; --surface: #fff; --text: #1d1f23; --muted: #5c626b; --line: #dedbd3; --accent: #0b6e69; --mark: #fff1c2;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #14161a; --surface: #1c1f25; --text: #e8e9ec; --muted: #a3a9b4; --line: #31353e; --accent: #5ccfc6; --mark: #3d3514; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 system-ui, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 8px; top: 8px; background: var(--surface); padding: 8px; z-index: 2; }
+header.site { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; justify-content: space-between; padding: 8px max(16px, calc((100% - 960px) / 2)); background: var(--surface); border-bottom: 1px solid var(--line); }
+.brand { font-size: 1.25rem; font-weight: 700; text-decoration: none; }
+header nav { display: flex; flex-wrap: wrap; }
+header nav a { padding: 10px; text-decoration: none; }
+a[aria-current="page"] { font-weight: 700; text-decoration: underline; text-underline-offset: 6px; }
+main, footer { max-width: 992px; margin: 0 auto; padding: 16px; }
+footer { color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); }
+h1 { font-size: 1.5rem; line-height: 1.35; }
+h2 { font-size: 1.2rem; margin-top: 2em; }
+.days label { flex: 1; min-width: 0; text-align: center; white-space: nowrap; }
+.days label input { max-width: 100%; }
+.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.days { display: flex; gap: 8px; justify-content: space-between; align-items: center; margin: 12px 0; }
+.days a, button, input { min-height: 44px; font: inherit; }
+.days a { white-space: nowrap; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); text-decoration: none; }
+input { padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); }
+button { padding: 4px 18px; border: 0; border-radius: 8px; background: var(--accent); color: var(--bg); font-weight: 700; }
+.row { display: flex; gap: 8px; } .row input { flex: 1; min-width: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.chips a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); text-decoration: none; }
+ol.programs, ul.titles, ul.broadcasts, ul.grid { list-style: none; padding: 0; }
+.programs li { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: 12px; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+.programs li.on-air { background: var(--mark); }
+.programs li.on-air time::after { content: "放送中"; display: block; font-size: .72rem; }
+.programs time { font-variant-numeric: tabular-nums; font-weight: 700; }
+.programs p { margin: 0; }
+.name a { font-weight: 700; }
+.count, .sub, .note, .channel { color: var(--muted); font-size: .9rem; }
+.titles li, .broadcasts li { padding: 10px 0; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.grid a { display: flex; align-items: center; min-height: 48px; height: 100%; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); text-decoration: none; }
+dl.facts, .wiki dl { display: grid; grid-template-columns: minmax(6em, max-content) minmax(0, 1fr); gap: 4px 16px; }
+dt { color: var(--muted); } dd { margin: 0; }
+summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+.empty { color: var(--muted); }
+@media (max-width: 599px) {
+  /* 局グループは 1 行で横に送り、放送表を上に出す。 */
+  .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
+  .chips > * { flex: 0 0 auto; }
+  .days { font-size: .92rem; }
+}
+
+/* 番組表 (横に局、縦に時間) */
+main.wide { max-width: none; padding: 8px; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: center; }
+.toolbar h1 { margin: 0; font-size: 1.2rem; }
+.wide .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
+.wide .chips > * { flex: 0 0 auto; }
+.guide { --ppm: 3px; --col: 176px; position: relative; display: flex; align-items: flex-start; height: calc(100dvh - 210px); min-height: 360px; overflow: auto; border: 1px solid var(--line); background: var(--surface); overscroll-behavior: contain; }
+.guide .head { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: center; height: 44px; margin: 0; padding: 2px 4px; overflow: hidden; background: var(--accent); color: var(--bg); font-size: .82rem; line-height: 1.25; text-align: center; border-right: 1px solid var(--line); }
+.guide .head a { color: inherit; text-decoration: none; }
+.guide .body { position: relative; height: calc(1440 * var(--ppm)); background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px calc(60 * var(--ppm))); }
+.hours { position: sticky; left: 0; z-index: 4; flex: 0 0 34px; background: var(--surface); border-right: 1px solid var(--line); }
+.hours span { position: absolute; top: calc(var(--s) * var(--ppm)); width: 100%; text-align: center; font-weight: 700; font-size: .85rem; }
+.column { flex: 0 0 var(--col); border-right: 1px solid var(--line); }
+.cell { position: absolute; top: calc(var(--s) * var(--ppm)); height: calc(var(--d) * var(--ppm)); left: calc(var(--l) * 100% / var(--n)); width: calc(100% / var(--n)); overflow: hidden; padding: 2px 4px; border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--surface); color: var(--text); font-size: .8rem; line-height: 1.3; text-decoration: none; }
+.cell b { color: var(--accent); }
+.cell small { display: block; color: var(--muted); }
+.cell.first { border-left-color: #d9822b; }
+.cell.on-air { background: var(--mark); }
+.cell:hover, .cell:focus-visible { z-index: 1; border-color: var(--accent); }
+.now { position: absolute; left: 0; right: 0; height: 2px; background: #e0393e; z-index: 2; pointer-events: none; min-width: 100%; }
+@media (max-width: 599px) {
+  .guide { --ppm: 2.6px; --col: 132px; height: calc(100dvh - 250px); }
+  .toolbar .days { width: 100%; gap: 4px; }
+  .toolbar .days a { padding: 0 8px; }
+}
+
+select { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--text); font: inherit; }
+.grid a, .grid li > div { display: flex; align-items: center; gap: 8px; min-height: 48px; height: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.grid img { flex: 0 0 auto; }
+.grid em, .guide .head em { font-style: normal; font-weight: 700; margin-right: 4px; }
+.grid small { display: block; color: var(--muted); }
+
+/* REGZA の番組表に寄せた配色。端末の明暗設定によらず濃色で表示する。 */
+.guide.regza { border-color: #000; background: #0b1020; color: #fff; color-scheme: dark; }
+.regza .head { flex-direction: column; gap: 2px; height: 62px; background: linear-gradient(#3a4256, #161b29); color: #fff; border-right-color: #000; border-bottom: 2px solid #1e9be0; }
+.regza .head img { display: block; border-radius: 2px; }
+.regza .head span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.regza .head em { color: #7fd0ff; }
+.regza .body { background: repeating-linear-gradient(to bottom, #2b3350 0 1px, transparent 1px calc(60 * var(--ppm))), #111729; }
+.regza .hours { background: #111729; border-right: 1px solid #000; }
+.regza .hours .body { background: none; }
+.regza .hours span { height: calc(60 * var(--ppm)); padding-top: 2px; color: #fff; box-sizing: border-box; border-top: 1px solid #fff; border-bottom: 1px solid #fff; }
+/* 時間軸の色は EPGStation の番組表 (TimeScale.vue) と同じ。 */
+:is(.regza, .entries) .h4 { background: #98c32f; }
+:is(.regza, .entries) .h5 { background: #b4c831; }
+:is(.regza, .entries) .h6 { background: #d1cc34; }
+:is(.regza, .entries) .h7 { background: #efcc35; }
+:is(.regza, .entries) .h8 { background: #ffcd3e; }
+:is(.regza, .entries) .h9 { background: #ffc636; }
+:is(.regza, .entries) .h10 { background: #feaf33; }
+:is(.regza, .entries) .h11 { background: #fe9c30; }
+:is(.regza, .entries) .h12 { background: #fe882f; }
+:is(.regza, .entries) .h13 { background: #fe7b2d; }
+:is(.regza, .entries) .h14 { background: #fe712c; }
+:is(.regza, .entries) .h15 { background: #fd692b; }
+:is(.regza, .entries) .h16 { background: #fd5f25; }
+:is(.regza, .entries) .h17 { background: #fd572b; }
+:is(.regza, .entries) .h18 { background: #f44c3c; }
+:is(.regza, .entries) .h19 { background: #e33f6e; }
+:is(.regza, .entries) .h20 { background: #ce35a2; }
+:is(.regza, .entries) .h21 { background: #b630d9; }
+:is(.regza, .entries) .h22 { background: #9e2ffc; }
+:is(.regza, .entries) .h23 { background: #852ffc; }
+:is(.regza, .entries) .h0 { background: #652ffc; }
+:is(.regza, .entries) .h1 { background: #3f2cf3; }
+:is(.regza, .entries) .h2 { background: #2923d5; }
+:is(.regza, .entries) .h3 { background: #2520c0; }
+.regza .column { border-right-color: #000; }
+.regza .unlisted { margin: 8px; color: #8b93ad; font-size: .75rem; }
+.regza .cell { background: #e9ebf2; color: #111; border: 1px solid #0b1020; border-left: 6px solid #8a93a8; }
+.regza .cell b { color: #12366b; }
+.regza .cell small { color: #444b5c; }
+.regza .cell.cat1, .regza .cell.cat7, .regza .cell.cat8, .regza .cell.cat10 { background: #ffe0ee; border-left-color: #e8458b; }
+.regza .cell.cat4 { background: #e2f6d6; border-left-color: #4fae2f; }
+.regza .cell.cat2, .regza .cell.cat3 { background: #dff0ff; border-left-color: #2f8fe0; }
+.regza .cell.cat5, .regza .cell.cat6 { background: #efe4ff; border-left-color: #8a55d6; }
+.regza .cell.first { box-shadow: inset 0 3px 0 #ff9f1c; }
+.regza .cell.on-air { background: #fff3a8; }
+.regza .cell:hover, .regza .cell:focus-visible { background: #ffd21f; border-color: #ff8a00; outline: 3px solid #ff8a00; outline-offset: -3px; }
+.regza .cell:hover small, .regza .cell:focus-visible small { color: #222; }
+.regza .unlisted { position: sticky; top: 70px; margin: 0; padding: 8px; }
+
+.views { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.views a { display: inline-flex; align-items: center; min-height: 42px; padding: 0 14px; text-decoration: none; }
+.views a[aria-current="page"] { background: var(--accent); color: var(--bg); }
+
+/* 週間表示: 本家のような詰めた一覧を、REGZA の配色で。 */
+.week { display: grid; grid-template-columns: repeat(7, minmax(190px, 1fr)); gap: 1px; max-height: calc(100dvh - 200px); min-height: 360px; overflow: auto; background: #000; border: 1px solid #000; color: #fff; color-scheme: dark; font-size: .8rem; line-height: 1.35; }
+.week section { background: #111729; min-width: 0; }
+.week h2 { position: sticky; top: 0; z-index: 1; margin: 0; padding: 5px 8px; font-size: .9rem; text-align: center; background: linear-gradient(#3a4256, #161b29); border-bottom: 2px solid #1e9be0; }
+.week h2 a { color: inherit; text-decoration: none; }
+.week h2.wday6 { color: #8fd0ff; } .week h2.wday0 { color: #ff9c9c; }
+.week h2.today { background: #ffd21f; color: #111; border-bottom-color: #ff8a00; }
+.week .empty { margin: 8px; color: #8b93ad; }
+ol.entries { list-style: none; margin: 0; padding: 0; }
+.entries li { display: flex; gap: 5px; align-items: flex-start; padding: 3px 4px; background: #e9ebf2; color: #111; border-bottom: 1px solid #111729; border-left: 4px solid #8a93a8; }
+.entries li time { flex: 0 0 auto; min-width: 3.1em; padding: 0 3px; border-radius: 3px; color: #fff; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.entries li div { min-width: 0; }
+.entries li a { color: #111; font-weight: 700; text-decoration: none; }
+.entries li a:hover { text-decoration: underline; }
+.entries .count { margin-left: 3px; color: #12366b; }
+.entries small { display: flex; gap: 3px; align-items: center; color: #444b5c; font-size: .72rem; }
+.entries li.cat1, .entries li.cat7, .entries li.cat8, .entries li.cat10 { background: #ffe0ee; border-left-color: #e8458b; }
+.entries li.cat4 { background: #e2f6d6; border-left-color: #4fae2f; }
+.entries li.cat2, .entries li.cat3 { background: #dff0ff; border-left-color: #2f8fe0; }
+.entries li.cat5, .entries li.cat6 { background: #efe4ff; border-left-color: #8a55d6; }
+.entries li.on-air { background: #fff3a8; }
+.entries li.ended { opacity: .55; }
+@media (max-width: 599px) {
+  /* スマホは日ごとに縦に並べ、ページ全体で送る。 */
+  .week { display: block; max-height: none; overflow: visible; font-size: .86rem; }
+}
+
+/* 時間軸の週間表示: 日付の列。同じ時間帯の番組は横に並べ、その数だけ列を広げる。 */
+.dayguide .column { flex: 1 0 max(170px, calc(var(--w) * 122px)); }
+.dayguide .head { flex-direction: row; height: 40px; font-size: .9rem; }
+.dayguide .head.wday6 { color: #8fd0ff; }
+.dayguide .head.wday0 { color: #ff9c9c; }
+.dayguide .head.today { background: #ffd21f; color: #111; border-bottom-color: #ff8a00; }
+.dayguide .cell small { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.guide .now { height: 3px; box-shadow: 0 0 6px #e0393e; }
+
+/* 放送表の上部は 1 本のバーにまとめ、残りを表に使う。 */
+header.site { padding-top: 0; padding-bottom: 0; }
+footer { padding: 3px 8px; font-size: .72rem; line-height: 1.5; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.bar { position: sticky; top: 0; z-index: 10; display: flex; gap: 8px; align-items: center; height: 48px; padding: 0 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.bar .brand { font-size: 1.05rem; margin-right: 4px; }
+.bar .dates { display: flex; gap: 2px; align-items: center; }
+.bar .dates a { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; font-size: 1.6rem; text-decoration: none; }
+.bar input { min-height: 36px; height: 36px; width: 9.6rem; }
+.bar button { min-height: 40px; background: none; color: var(--text); }
+.bar .current { margin-left: auto; min-width: 0; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: var(--muted); }
+.bar .more { flex: 0 0 44px; padding: 0; font-size: 1.5rem; }
+#menu { position: fixed; inset: 50px 8px auto auto; margin: 0; width: min(26rem, calc(100vw - 16px)); max-height: calc(100dvh - 62px); overflow: auto; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: 0 10px 30px rgb(0 0 0 / 35%); }
+#menu h2 { margin: 10px 0 4px; font-size: .8rem; color: var(--muted); }
+#menu .chips { flex-wrap: wrap; overflow: visible; margin: 0; }
+#menu .views { display: flex; }
+#menu .views a { flex: 1; justify-content: center; }
+#menu .links { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 8px; }
+#menu .links a { padding: 10px 0; }
+main.wide { padding: 0; }
+body.fill main, body.fill-wide main { min-height: 0; }
+body.fill { display: flex; flex-direction: column; height: 100dvh; }
+body.fill main { flex: 1; }
+body.fill .guide { height: 100%; min-height: 0; border: 0; }
+body.fill header.bar, body.fill footer { flex: 0 0 auto; width: 100%; max-width: none; }
+@media (min-width: 600px) {
+  body.fill-wide { display: flex; flex-direction: column; height: 100dvh; }
+  body.fill-wide main { flex: 1; }
+  body.fill-wide header.bar, body.fill-wide footer { flex: 0 0 auto; width: 100%; max-width: none; }
+  body.fill-wide .week { height: 100%; max-height: none; min-height: 0; border: 0; }
+}
+@media (max-width: 599px) {
+  .bar { gap: 2px; padding: 0 2px; }
+  .bar .brand { display: none; }
+  .bar .dates a { width: 36px; }
+  .bar input { width: 8.6rem; padding: 2px 6px; font-size: .9rem; }
+  .bar .current { font-size: .82rem; }
+  .week h2 { top: 48px; }
+  header.site .brand { font-size: 1.05rem; }
+  header.site nav a { padding: 8px 6px; font-size: .9rem; }
+}
+/* 縦の flex の中でも画面幅に収め、横スクロールは表の中だけにする。 */
+body.fill main { width: 100%; min-width: 0; }
+@media (min-width: 600px) { body.fill-wide main { width: 100%; min-width: 0; } }
+
+.app { display: contents; }
+.loading body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 30; background: #ffd21f; }
+/* 右側の詳細。表を残したまま、別の番組を続けて見られる。 */
+body { --panel: clamp(320px, 33.333vw, 560px); }
+.panel { position: fixed; top: 48px; right: 0; bottom: 0; z-index: 9; width: var(--panel); overflow: auto; overscroll-behavior: contain; padding: 0 16px 24px; background: var(--surface); border-left: 3px solid #1e9be0; box-shadow: -8px 0 24px rgb(0 0 0 / 25%); }
+.panel[hidden] { display: none; }
+.panel:not([hidden]) { animation: panel-in .14s ease-out; }
+@keyframes panel-in { from { transform: translateX(24px); opacity: .4; } }
+.panel-head { position: sticky; top: 0; display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; padding: 12px 0 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.panel-head h2 { margin: 0; font-size: 1.1rem; line-height: 1.4; }
+.panel-head button { flex: 0 0 40px; height: 40px; padding: 0; background: none; color: var(--text); font-size: 1.6rem; }
+.panel p { margin: 8px 0; }
+:is(.panel, .title-page) p:empty { display: none; }
+.panel-when { font-weight: 700; }
+:is(.panel, .title-page) h3 { margin: 20px 0 6px; font-size: .95rem; border-left: 4px solid #1e9be0; padding-left: 8px; }
+:is(.panel, .title-page) ul { list-style: none; margin: 0; padding: 0; font-size: .9rem; }
+:is(.panel, .title-page) li { padding: 5px 0; border-bottom: 1px solid var(--line); }
+.cell.selected, .entries li.selected { outline: 3px solid #ff8a00; outline-offset: -3px; z-index: 1; }
+@media (min-width: 900px) {
+  body.panel-open main { width: calc(100% - var(--panel)); max-width: none; margin-left: 0; }
+}
+@media (max-width: 899px) {
+  .panel { top: auto; left: 0; width: auto; height: 62dvh; border-left: 0; border-top: 3px solid #1e9be0; border-radius: 14px 14px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) { .panel:not([hidden]) { animation: none; } }
+/* 大量の枠は、画面外の描画を後回しにする。 */
+.week section, .dayguide .column .body { content-visibility: auto; }
+.week section { contain-intrinsic-size: auto 600px; }
+/* PC はバーの空きに切り替えを並べる。 */
+.quick { display: none; }
+@media (min-width: 1100px) {
+  .quick { display: flex; gap: 12px; align-items: center; margin-left: 8px; min-width: 0; overflow-x: auto; }
+  .quick .chips { flex-wrap: nowrap; margin: 0; padding: 0; }
+  .quick .chips a, .quick select { min-height: 34px; height: 34px; padding: 0 10px; font-size: .85rem; }
+  .quick .views a { min-height: 34px; padding: 0 10px; font-size: .85rem; white-space: nowrap; }
+  .bar .current { display: none; }
+  .bar .more { margin-left: auto; }
+}
+
+/* 表の高さがそのまま main に合うようにする。 */
+#schedule { display: contents; }
+
+/* 詳細は行間を詰めて、情報を多く見せる。 */
+.panel p { margin: 4px 0; line-height: 1.5; }
+:is(.panel, .title-page) .facts, :is(.panel, .title-page) .reading, :is(.panel, .title-page) .source { font-size: .82rem; color: var(--muted); }
+:is(.panel, .title-page) .badges span { display: inline-block; margin-right: 6px; padding: 0 8px; border-radius: 4px; background: #c9661c; color: #fff; font-size: .75rem; font-weight: 700; }
+:is(.panel, .title-page) .links { display: flex; flex-wrap: wrap; gap: 6px; }
+:is(.panel, .title-page) .links a { display: inline-block; padding: 3px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: .82rem; text-decoration: none; }
+:is(.panel, .title-page) h3 { margin: 14px 0 4px; }
+:is(.panel, .title-page) li { padding: 2px 0; font-size: .85rem; }
+:is(.panel, .title-page) details { margin-top: 10px; }
+:is(.panel, .title-page) summary { cursor: pointer; font-weight: 700; font-size: .92rem; padding: 3px 0 3px 8px; border-left: 4px solid #1e9be0; }
+:is(.panel, .title-page) details p, :is(.panel, .title-page) dl { font-size: .85rem; overflow-wrap: anywhere; }
+:is(.panel, .title-page) dl { display: grid; grid-template-columns: minmax(6em, max-content) 1fr; gap: 1px 10px; margin: 4px 0; }
+:is(.panel, .title-page) dt { color: var(--muted); max-width: 10em; }
+:is(.panel, .title-page) dd { margin: 0; }
+:is(.panel, .title-page) h4 { margin: 6px 0 2px; font-size: .85rem; }
+:is(.panel, .title-page) .song { margin: 2px 0 0; padding-left: 8px; }
+:is(.panel, .title-page) .song summary { border: 0; padding: 2px 0; font-weight: 400; font-size: .85rem; }
+:is(.panel, .title-page) .song small { display: block; color: var(--muted); padding-left: 1.1em; }
+
+.delay { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 4px; background: #e0393e; color: #fff; font-size: .7rem; font-weight: 700; white-space: nowrap; }
+:is(.panel, .title-page) .more-button { margin: 6px 0; min-height: 32px; padding: 0 12px; font-size: .82rem; }
+.delay.early { background: #1f7fc4; }
+.cell .delay { margin: 0 3px 0 0; }
+.cell .comment, .entries .comment { display: block; color: #a4262c; font-size: .72rem; line-height: 1.35; overflow-wrap: anywhere; }
+.panel .note:has(span:not(:empty)) { padding: 6px 8px; border-left: 4px solid #e0393e; background: rgb(224 57 62 / 10%); }
+:is(.panel, .title-page) li .comment { color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+.relay { display: inline-block; margin: 0 3px 0 0; padding: 0 4px; border: 1px dashed currentColor; border-radius: 4px; font-size: .68rem; white-space: nowrap; }
+/* 局ロゴは正方形なので、上下の余白を切って長方形で出す。 */
+img[src^="/logos/"] { object-fit: cover; aspect-ratio: 5 / 3; }
+
+/* Vue の置き場所。レイアウトには影響させない。 */
+#root { display: contents; }

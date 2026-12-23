@@ -1,0 +1,10 @@
+.git
+.pgtest
+.env
+data
+.gems
+log
+tmp
+public
+web/node_modules
+web/dist

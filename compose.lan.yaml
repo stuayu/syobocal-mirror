@@ -1,0 +1,13 @@
+# LAN や手元から直接開くとき (Tunnel を使わないとき) に重ねる。
+#   podman-compose -f compose.yaml -f compose.lan.yaml up -d db migrate web
+services:
+  web:
+    networks: [lan]
+    ports:
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000"
+    environment:
+      # 直接つながるので、接続元を名乗るヘッダは信用しない。
+      TRUST_CF_CONNECTING_IP: "0"
+
+networks:
+  lan: {}
