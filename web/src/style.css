@@ -320,11 +320,11 @@ table.stations { width: 100%; table-layout: fixed; border-collapse: collapse; fo
 
 /* 作品の概要と表。詳細パネルの幅に合わせて列を減らす。 */
 .title-page, .panel { container-type: inline-size; }
-dl.overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 4px; margin: 6px 0; }
+dl.overview { display: flex; flex-wrap: wrap; column-gap: 14px; margin: 4px 0; line-height: 1.5; }
 :is(.panel, .title-page) dl.overview { font-size: .82rem; }
-.overview div { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 3px 8px; }
-.overview dt { font-size: .7rem; color: var(--muted); }
-.overview dd { margin: 0; font-weight: 700; }
+.overview div { display: flex; gap: 4px; }
+.overview dt { color: var(--muted); }
+.overview dd { margin: 0; }
 table.data { width: 100%; border-collapse: collapse; font-size: .8rem; line-height: 1.4; margin-top: 4px; }
 .data th, .data td { padding: 2px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 .data th { color: var(--muted); font-size: .72rem; }
