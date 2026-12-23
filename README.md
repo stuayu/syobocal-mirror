@@ -105,6 +105,7 @@ EPGStation からは `config.yml` の `metadataDefaults.endpoints.syobocal` (ま
 | `index.json` | エンドポイントの一覧 | 1 日 |
 | `titles/chunks.json` | 作品を TID 500 件ごとに分けた区分の一覧 (件数と最終更新) | 10 分 |
 | `titles/chunks/:chunk.json` | 区分内の作品 | 1 時間 |
+| `titles/chunks/:chunk/details.json` | 区分内の作品の略称・英題・別名・サブタイトル (辞書作り用) | 10 分 |
 | `seasons.json` | 作品のある年と季節、件数 | 6 時間 |
 | `seasons/:year/:season.json` | 季節の作品 | 今年 1 時間 / 過去の年 1 日 |
 | `weeks/:date.json` | 月曜からの 7 日分 (月曜以外は月曜へ 301) | 今週以降 5 分 / 過去 1 日 |

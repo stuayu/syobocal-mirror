@@ -83,7 +83,7 @@ var paths = []string{"/", "/week/2004-05-15", "/week/2004-05-15/time", "/schedul
 	"/titles", "/titles/1", "/titles/season/2003/1", "/channels", "/channels/1/2004-05-15", "/about",
 	"/api/v1/index.json", "/api/v1/meta.json", "/api/v1/titles.json", "/api/v1/titles/1.json", "/api/v1/titles/1/programs.json", "/api/v1/channels.json",
 	"/api/v1/days/2004-05-15.json", "/api/v1/channels/20/days/2004-05-15.json", "/api/v1/stations.json", "/api/v1/master.json", "/api/v1/titles/chunks.json",
-	"/api/v1/titles/chunks/0.json", "/api/v1/seasons.json", "/api/v1/weeks/2004-05-10.json", "/api/v1/channels/20/weeks/2004-05-10.json",
+	"/api/v1/titles/chunks/0.json", "/api/v1/titles/chunks/0/details.json", "/api/v1/seasons.json", "/api/v1/weeks/2004-05-10.json", "/api/v1/channels/20/weeks/2004-05-10.json",
 	"/api/v1/updates/2004-05-15.json", "/ui/titles.json?q=%E9%AD%94", "/ui/areas/kanto/days/2004-05-15.json", "/db.php?Command=ProgLookup&TID=1"}
 
 func TestRepeatedRequestsDoNotReachTheDatabase(t *testing.T) {
@@ -167,7 +167,7 @@ func TestChunksSeasonsWeeksAreasAndUpdates(t *testing.T) {
 	if w := a.expect("/ui/areas/radio/days/2004-05-15.json", 200); w.Header().Get("Access-Control-Allow-Origin") != "" {
 		t.Error("slots must not be shared across origins")
 	}
-	for _, path := range []string{"/api/v1/titles/999.json", "/api/v1/days/2004-13-01.json", "/api/v1/nope", "/api/v1/titles/chunks/99.json",
+	for _, path := range []string{"/api/v1/titles/999.json", "/api/v1/days/2004-13-01.json", "/api/v1/nope", "/api/v1/titles/chunks/99.json", "/api/v1/titles/chunks/99/details.json",
 		"/api/v1/seasons/1951/1.json", "/api/v1/areas/nowhere/days/2004-05-15.json", "/schedule/2004-13-40", "/nope"} {
 		a.expect(path, 404)
 	}

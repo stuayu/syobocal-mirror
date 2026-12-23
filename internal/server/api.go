@@ -31,7 +31,7 @@ const (
 )
 
 var endpoints = []string{
-	"meta.json", "master.json", "channels.json", "stations.json", "titles.json", "titles/chunks.json", "titles/chunks/{chunk}.json",
+	"meta.json", "master.json", "channels.json", "stations.json", "titles.json", "titles/chunks.json", "titles/chunks/{chunk}.json", "titles/chunks/{chunk}/details.json",
 	"titles/{tid}.json", "titles/{tid}/programs.json", "seasons.json", "seasons/{year}/{season}.json", "days/{date}.json",
 	"weeks/{monday}.json", "areas/{area}/days/{date}.json", "channels/{ch_id}/days/{date}.json",
 	"channels/{ch_id}/weeks/{monday}.json", "updates/{date}.json",
@@ -64,6 +64,7 @@ func (s *server) apiRoutes(r chi.Router) {
 	r.Get("/titles.json", s.static(minute, hour, s.titleIndex))
 	r.Get("/titles/chunks.json", s.static(minute, 10*minute, s.titleChunks))
 	r.Get("/titles/chunks/{chunk}.json", s.titleChunk)
+	r.Get("/titles/chunks/{chunk}/details.json", s.titleDetails)
 	r.Get("/titles/{tid}.json", s.title)
 	r.Get("/titles/{tid}/programs.json", s.titlePrograms)
 	r.Get("/seasons.json", s.static(minute, 6*hour, s.seasons))
@@ -178,6 +179,45 @@ func (s *server) titleChunk(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// titleDetail は作品辞書を作るための項目。長い comment は含めない。
+type titleDetail struct {
+	summary
+	ShortTitle string             `json:"short_title"`
+	En         string             `json:"en"`
+	Keywords   string             `json:"keywords"`
+	Subtitles  []syobocal.Episode `json:"subtitles"`
+}
+
+func (s *server) titleDetails(w http.ResponseWriter, r *http.Request) {
+	chunk, ok := number(r, "chunk", 5)
+	if !ok {
+		notFoundJSON(w)
+		return
+	}
+	// 区分の一覧と同じ鮮度にする。古い内容が残ると、利用側が変更を取りこぼす。
+	s.json(w, r, minute, 10*minute, r.URL.Path, func(ctx context.Context) (any, error) {
+		tids := make([]int32, chunkSize)
+		for i := range tids {
+			tids[i] = chunk*chunkSize + int32(i)
+		}
+		rows, err := s.q.TitlesByIDs(ctx, tids)
+		if err != nil || len(rows) == 0 {
+			return nil, err
+		}
+		slices.SortFunc(rows, func(a, b db.Title) int { return cmp.Compare(a.Tid, b.Tid) })
+		list := make([]titleDetail, len(rows))
+		for i, t := range rows {
+			episodes := syobocal.Episodes(t.SubTitles)
+			if episodes == nil {
+				episodes = []syobocal.Episode{}
+			}
+			list[i] = titleDetail{summary{t.Tid, t.Title, t.TitleYomi, t.Cat, t.FirstYear, t.FirstMonth, jst.ISOPtr(t.LastUpdate)},
+				t.ShortTitle, t.TitleEn, t.Keywords, episodes}
+		}
+		return object{"chunk": chunk, "titles": list}, nil
+	})
+}
+
 func (s *server) seasons(ctx context.Context) (any, error) {
 	rows, err := s.q.Seasons(ctx)
 	list := make([]object, len(rows))
@@ -277,26 +317,27 @@ func (s *server) related(ctx context.Context, t db.Title) ([]object, error) {
 
 // program は放送 1 件の JSON。
 type program struct {
-	PID      int64   `json:"pid"`
-	TID      int32   `json:"tid"`
-	Title    *string `json:"title"`
-	ChID     int32   `json:"ch_id"`
-	Start    string  `json:"start"`
-	End      string  `json:"end"`
-	Count    *int32  `json:"count"`
-	Subtitle *string `json:"subtitle"`
-	Comment  string  `json:"comment"`
-	Flag     *int32  `json:"flag"`
-	Offset   int32   `json:"offset"`
-	Cat      *int32  `json:"cat"`
-	Relay    string  `json:"relay,omitempty"`
+	PID        int64   `json:"pid"`
+	TID        int32   `json:"tid"`
+	Title      *string `json:"title"`
+	ChID       int32   `json:"ch_id"`
+	Start      string  `json:"start"`
+	End        string  `json:"end"`
+	Count      *int32  `json:"count"`
+	Subtitle   *string `json:"subtitle"`
+	Comment    string  `json:"comment"`
+	Flag       *int32  `json:"flag"`
+	Offset     int32   `json:"offset"`
+	Cat        *int32  `json:"cat"`
+	Relay      string  `json:"relay,omitempty"`
+	Revision   *int32  `json:"revision"`
+	LastUpdate *string `json:"last_update"`
 }
 
-// updated は更新分の放送。削除の印と更新日時を足す。
+// updated は更新分の放送。削除の印を足す。
 type updated struct {
 	program
-	Deleted    bool    `json:"deleted"`
-	LastUpdate *string `json:"last_update"`
+	Deleted bool `json:"deleted"`
 }
 
 func (s *server) programs(ctx context.Context, rows []db.Program) ([]program, error) {
@@ -320,7 +361,7 @@ func (s *server) programs(ctx context.Context, rows []db.Program) ([]program, er
 	list := make([]program, len(rows))
 	for i, p := range rows {
 		item := program{PID: p.Pid, TID: p.Tid, ChID: p.ChID, Start: jst.ISO(p.StTime), End: jst.ISO(p.EdTime), Count: p.EpCount,
-			Comment: p.ProgComment, Flag: p.Flag}
+			Comment: p.ProgComment, Flag: p.Flag, Revision: p.Revision, LastUpdate: jst.ISOPtr(p.LastUpdate)}
 		if p.StOffset != nil {
 			item.Offset = *p.StOffset
 		}
@@ -533,7 +574,7 @@ func (s *server) updates(w http.ResponseWriter, r *http.Request) {
 		list, err := s.programs(ctx, rows)
 		changes := make([]updated, len(list))
 		for i, p := range list {
-			changes[i] = updated{p, rows[i].Deleted != nil && *rows[i].Deleted != 0, jst.ISOPtr(rows[i].LastUpdate)}
+			changes[i] = updated{p, rows[i].Deleted != nil && *rows[i].Deleted != 0}
 		}
 		return object{"date": date.Format(time.DateOnly), "titles": summaries(titles), "programs": changes}, err
 	})
