@@ -8,7 +8,7 @@ SELECT * FROM titles WHERE tid = $1;
 SELECT * FROM titles WHERE tid = ANY(sqlc.arg(tids)::int[]);
 
 -- name: TitleIndex :many
-SELECT tid, title, last_update FROM titles ORDER BY tid;
+SELECT tid, title, short_title, title_yomi, first_year, last_update FROM titles ORDER BY tid;
 
 -- name: TitleChunks :many
 SELECT (tid / sqlc.arg(size)::int)::int AS chunk, count(*) AS count, max(last_update)::timestamp AS last_update
@@ -59,6 +59,11 @@ ORDER BY st_time, ch_id, pid;
 -- name: ShortestLengths :many
 SELECT tid, min(extract(epoch FROM ed_time - st_time))::float8 AS seconds FROM programs
 WHERE (deleted IS NULL OR deleted = 0) AND tid = ANY(sqlc.arg(tids)::int[]) GROUP BY tid;
+
+-- name: BroadcastCounts :many
+SELECT ch_id, count(*) AS count FROM programs
+WHERE (deleted IS NULL OR deleted = 0) AND st_time >= sqlc.arg(low)::timestamp AND st_time < sqlc.arg(high)::timestamp
+GROUP BY ch_id;
 
 -- name: CompatTitles :many
 SELECT * FROM titles

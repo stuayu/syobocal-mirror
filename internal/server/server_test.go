@@ -255,3 +255,15 @@ func TestRangeKeepsItsBoundaries(t *testing.T) {
 		}
 	}
 }
+
+func TestListsCarryWhatClientsSearchAndMapWith(t *testing.T) {
+	a := start(t, config.Config{})
+	if body := a.expect("/api/v1/titles.json", 200).Body.String(); !strings.Contains(body, `"short_title"`) ||
+		!strings.Contains(body, `"yomi"`) || !strings.Contains(body, `"first_year"`) {
+		t.Fatal(body)
+	}
+	if body := a.expect("/api/v1/stations.json", 200).Body.String(); strings.Contains(body, `"network_id"`) &&
+		!strings.Contains(body, `"recent_broadcasts"`) {
+		t.Fatal(body)
+	}
+}

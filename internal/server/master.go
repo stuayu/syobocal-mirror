@@ -5,8 +5,10 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/stuayu/syobocal-mirror/internal/db"
+	"github.com/stuayu/syobocal-mirror/internal/jst"
 	"github.com/stuayu/syobocal-mirror/internal/stations"
 )
 
@@ -67,10 +69,28 @@ func (s *server) channels(ctx context.Context) (any, error) {
 
 func (s *server) stationList(ctx context.Context) (any, error) {
 	rows, err := s.q.ListStations(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// 直近 4 週間の放送数。放送予定が登録されていない局を、利用側が見分けるために付ける。
+	// 保存している時刻は JST の壁時計なので、比較する側もそろえる。
+	now := time.Now().In(jst.Zone)
+	low := time.Date(now.Year(), now.Month(), now.Day()-28, 0, 0, 0, 0, time.UTC)
+	counted, err := s.q.BroadcastCounts(ctx, db.BroadcastCountsParams{Low: low, High: low.AddDate(0, 0, 29)})
+	if err != nil {
+		return nil, err
+	}
+	broadcasts := map[int32]int64{}
+	for _, c := range counted {
+		broadcasts[c.ChID] = c.Count
+	}
 	list := make([]object, len(rows))
 	for i, v := range rows {
 		list[i] = object{"network_id": v.NetworkID, "service_id": v.ServiceID, "kind": v.Kind, "name": v.Name, "remote_key": v.RemoteKey,
-			"area": v.RegionID, "area_name": v.RegionName, "affiliation": v.Affiliation, "ch_id": v.ChID, "logo": s.logoPath(v.LogoDigest)}
+			"area": v.RegionID, "area_name": v.RegionName, "affiliation": v.Affiliation, "ch_id": v.ChID, "logo": s.logoPath(v.LogoDigest), "recent_broadcasts": int64(0)}
+		if v.ChID != nil {
+			list[i]["recent_broadcasts"] = broadcasts[*v.ChID]
+		}
 	}
 	return object{"stations": list}, err
 }

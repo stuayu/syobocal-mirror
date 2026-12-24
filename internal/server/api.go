@@ -110,7 +110,8 @@ func (s *server) titleIndex(ctx context.Context) (any, error) {
 	rows, err := s.q.TitleIndex(ctx)
 	list := make([]object, len(rows))
 	for i, t := range rows {
-		list[i] = object{"tid": t.Tid, "title": t.Title, "last_update": jst.ISOPtr(t.LastUpdate)}
+		list[i] = object{"tid": t.Tid, "title": t.Title, "short_title": t.ShortTitle, "yomi": t.TitleYomi,
+			"first_year": t.FirstYear, "last_update": jst.ISOPtr(t.LastUpdate)}
 	}
 	return object{"titles": list}, err
 }

@@ -719,6 +719,42 @@ func (q *Queries) ShortestLengths(ctx context.Context, tids []int32) ([]Shortest
 	return items, nil
 }
 
+const broadcastCounts = `-- name: BroadcastCounts :many
+SELECT ch_id, count(*) AS count FROM programs
+WHERE (deleted IS NULL OR deleted = 0) AND st_time >= $1::timestamp AND st_time < $2::timestamp
+GROUP BY ch_id
+`
+
+type BroadcastCountsParams struct {
+	Low  time.Time
+	High time.Time
+}
+
+type BroadcastCountsRow struct {
+	ChID  int32
+	Count int64
+}
+
+func (q *Queries) BroadcastCounts(ctx context.Context, arg BroadcastCountsParams) ([]BroadcastCountsRow, error) {
+	rows, err := q.db.Query(ctx, broadcastCounts, arg.Low, arg.High)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []BroadcastCountsRow
+	for rows.Next() {
+		var i BroadcastCountsRow
+		if err := rows.Scan(&i.ChID, &i.Count); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const slotKeys = `-- name: SlotKeys :many
 SELECT DISTINCT tid, network_id, service_id FROM annict_slots
 `
@@ -962,12 +998,15 @@ func (q *Queries) TitleChunks(ctx context.Context, size int32) ([]TitleChunksRow
 }
 
 const titleIndex = `-- name: TitleIndex :many
-SELECT tid, title, last_update FROM titles ORDER BY tid
+SELECT tid, title, short_title, title_yomi, first_year, last_update FROM titles ORDER BY tid
 `
 
 type TitleIndexRow struct {
 	Tid        int32
 	Title      string
+	ShortTitle string
+	TitleYomi  string
+	FirstYear  *int32
 	LastUpdate *time.Time
 }
 
@@ -980,7 +1019,14 @@ func (q *Queries) TitleIndex(ctx context.Context) ([]TitleIndexRow, error) {
 	var items []TitleIndexRow
 	for rows.Next() {
 		var i TitleIndexRow
-		if err := rows.Scan(&i.Tid, &i.Title, &i.LastUpdate); err != nil {
+		if err := rows.Scan(
+			&i.Tid,
+			&i.Title,
+			&i.ShortTitle,
+			&i.TitleYomi,
+			&i.FirstYear,
+			&i.LastUpdate,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

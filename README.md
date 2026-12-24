@@ -94,11 +94,11 @@ EPGStation からは `config.yml` の `metadataDefaults.endpoints.syobocal` (ま
 | URL | 内容 | CDN 保持 |
 |---|---|---|
 | `meta.json` | データの更新時刻。まずこれを見て、変わったときだけ取り直す | 1 分 |
-| `titles.json` | 全作品の ID・タイトル・更新日時 | 1 時間 |
+| `titles.json` | 全作品の ID・タイトル・略称・よみ・放送開始年・更新日時 | 1 時間 |
 | `titles/:tid.json` | 作品の詳細とサブタイトル | 1 時間 |
 | `titles/:tid/programs.json` | 作品の放送予定 | 10 分 |
 | `channels.json` | 放送局と局グループ | 6 時間 |
-| `stations.json` | 放送波の局情報とロゴ | 6 時間 |
+| `stations.json` | 放送波の局情報とロゴ (直近 4 週間の放送数 `recent_broadcasts` を含む) | 6 時間 |
 | `master.json` | 画面の描画に使う局・区分・地域の一覧 | 1 時間 |
 | `days/:date.json` | 放送日 (5:00〜翌 4:59) の放送 | 今日以降 5 分 / 過去 1 日 |
 | `channels/:ch_id/days/:date.json` | 局ごとの放送日 | 同上 |
