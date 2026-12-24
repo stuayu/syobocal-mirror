@@ -71,7 +71,9 @@ func New(cfg config.Config, pool *pgxpool.Pool, dist fs.FS) (http.Handler, error
 func security(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+		// cloudflareinsights は Cloudflare Web Analytics の計測タグと送信先。
+		h.Set("Content-Security-Policy", "default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; "+
+			"connect-src 'self' https://cloudflareinsights.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
 		// データの応答は検索結果に載せない。画面は HTML の側で決める。
 		for _, prefix := range []string{"/api/", "/db", "/ui/", "/up"} {
 			if strings.HasPrefix(r.URL.Path, prefix) {
