@@ -128,3 +128,23 @@ export function withLocals(data: Master, programs: Program[], days: Slots[]): Pr
   };
   return programs.map((p) => (p.relay ? { ...p, locals: locals(p) } : p));
 }
+
+/**
+ * 詳細の一覧に足す地方局。本家と同時に流す系列の局と、同じ日の番組表・Annict にある局。
+ * programs は本家にあるその回の放送で、数え方は「すべて」の画面と同じ。
+ */
+export function regionals(data: Master, programs: Program[], day: Slots, tid: number): { start: number; name: string }[] {
+  if (day.failed) return [];
+  const names = new Map<string, number>();
+  for (const p of withLocals(data, programs, [day])) {
+    for (const name of p.locals ?? []) if (!names.has(name)) names.set(name, p.start);
+  }
+  const listed = new Set(programs.map((p) => p.ch_id));
+  const stations = new Map(data.stations.map((s) => [s.id, s]));
+  for (const slot of [...day.programs].sort((a, b) => a.start - b.start)) {
+    const station = stations.get(slot.station);
+    if (!station || slot.tid !== tid || (slot.flag ?? 0) & 8 || listed.has(stationKey(station)) || names.has(station.name)) continue;
+    names.set(station.name, slot.start);
+  }
+  return [...names].map(([name, start]) => ({ start, name })).sort((a, b) => a.start - b.start);
+}

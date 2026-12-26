@@ -420,7 +420,10 @@ func (s *server) titlePrograms(w http.ResponseWriter, r *http.Request) {
 			return nil, err
 		}
 		list, err := s.programs(ctx, rows)
-		return object{"tid": tid, "programs": list}, err
+		if err != nil {
+			return nil, err
+		}
+		return object{"tid": tid, "programs": list}, s.markRelays(ctx, list)
 	})
 }
 
