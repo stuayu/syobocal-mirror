@@ -1,4 +1,5 @@
 import { shallowRef } from 'vue';
+import { readable } from './present';
 import type { ApiProgram, ChannelList, Master, Program, Slot } from './types';
 
 export const getJSON = <T>(url: string): Promise<T> =>
@@ -30,7 +31,7 @@ export function invalidate(url: string) {
 export const master = () => cached<Master>('/api/v1/master.json');
 export const channelList = () => cached<ChannelList>('/api/v1/channels.json');
 
-const parse = (p: ApiProgram): Program => ({ ...p, start: Date.parse(p.start), end: Date.parse(p.end) });
+const parse = (p: ApiProgram): Program => ({ ...readable(p), start: Date.parse(p.start), end: Date.parse(p.end) });
 
 export const day = (date: string) =>
   cached<{ programs: ApiProgram[] }>(`/api/v1/days/${date}.json`).then((data) => data.programs.map(parse));

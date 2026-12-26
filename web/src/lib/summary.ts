@@ -67,13 +67,13 @@ export function episodeRows(subtitles: { count: number; subtitle: string }[], pr
     if (!rows.has(count)) rows.set(count, { count, subtitle: '', stations: 0, channels: new Set() });
     return rows.get(count)!;
   };
-  for (const s of subtitles) row(s.count).subtitle = s.subtitle;
+  for (const s of subtitles) row(s.count).subtitle = s.subtitle.replace(/^\^/, '');
   for (const p of programs) {
     if (!p.count) continue;
     const item = row(p.count);
     const start = Date.parse(p.start);
     if (item.first === undefined || start < item.first) Object.assign(item, { first: start, ch_id: p.ch_id });
-    item.subtitle ||= p.subtitle ?? '';
+    item.subtitle ||= (p.special ? p.title : p.subtitle) ?? '';
     item.channels.add(p.ch_id);
   }
   return [...rows.values()].sort((a, b) => a.count - b.count).map(({ channels, ...item }) => ({ ...item, stations: channels.size }));

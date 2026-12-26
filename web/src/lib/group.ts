@@ -7,7 +7,8 @@ const count = (program: Program, others: Program[]) => others.length + (program.
 
 /** 同じ作品・回・開始時刻の放送 (全国ネットの同時放送) を 1 件にまとめる。順番は最初に出た位置。 */
 export function groupSimultaneous(programs: Program[]): Grouped[] {
-  const slot = (p: Program) => `${p.tid} ${p.start}`;
+  // 特番は同じ作品番号を使い回すので、番組名でも分ける。
+  const slot = (p: Program) => `${p.tid} ${p.start}${p.special ? ` ${p.title}` : ''}`;
   const counts = new Map<string, Set<number>>();
   for (const program of programs) {
     if (program.count === null) continue;

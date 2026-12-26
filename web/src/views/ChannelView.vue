@@ -6,6 +6,7 @@ import ProgramList from '../components/ProgramList.vue';
 import { useTitle } from '../composables/page';
 import { cached, channelList, revision } from '../lib/api';
 import { addDays, label } from '../lib/layout';
+import { readable } from '../lib/present';
 import type { ApiProgram, ChannelInfo, ChannelList, Program } from '../lib/types';
 
 const route = useRoute();
@@ -26,7 +27,7 @@ watch([id, date, revision], async () => {
     const channel = list.channels.find((c) => c.ch_id === id.value);
     if (current !== turn) return;
     if (!channel) throw new Error('unknown channel');
-    data.value = { channel, date: date.value, programs: day.programs.map((p) => ({ ...p, start: Date.parse(p.start), end: Date.parse(p.end) })) };
+    data.value = { channel, date: date.value, programs: day.programs.map((p) => ({ ...readable(p), start: Date.parse(p.start), end: Date.parse(p.end) })) };
   } catch {
     if (current === turn) failed.value = true;
   }

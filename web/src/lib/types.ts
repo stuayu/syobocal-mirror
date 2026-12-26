@@ -38,6 +38,8 @@ export interface ApiProgram {
   offset: number;
   cat: number | null;
   relay?: string;
+  /** サブタイトルを番組名にした放送 (本家の「^」)。 */
+  special?: boolean;
 }
 
 export interface Program extends Omit<ApiProgram, 'start' | 'end' | 'ch_id'> {
