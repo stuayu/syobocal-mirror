@@ -5,6 +5,7 @@ import ProgramLink from '../components/ProgramLink.vue';
 import { now, useTitle } from '../composables/page';
 import { channelList, day, master as loadMaster, revision, slots } from '../lib/api';
 import { addDays, clock, dayOf } from '../lib/layout';
+import FlagTags from '../components/FlagTags.vue';
 import { titleOf, two } from '../lib/present';
 import { isGround, relayed, stationKey } from '../lib/schedule';
 import type { ChannelInfo, ChannelList, Master, Program } from '../lib/types';
@@ -113,7 +114,7 @@ const time = (ms: number) => {
             </th>
             <td v-for="(p, i) in cells(c.id)" :key="i">
               <ProgramLink v-if="p" :program="p" :channel="c">
-                <time>{{ time(p.start) }}</time> {{ titleOf(p) }}<small v-if="p.count"> #{{ p.count }}</small><small v-if="p.subtitle"> {{ p.subtitle }}</small><small v-if="p.annict"> Annict</small><small v-else-if="p.relayed"> 系列</small>
+                <time>{{ time(p.start) }}</time> {{ titleOf(p) }}<small v-if="p.count"> #{{ p.count }}</small><FlagTags :flag="p.flag" :comment="p.comment" /><small v-if="p.subtitle"> {{ p.subtitle }}</small><small v-if="p.annict"> Annict</small><small v-else-if="p.relayed"> 系列</small>
               </ProgramLink>
             </td>
           </tr>

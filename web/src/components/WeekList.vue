@@ -39,7 +39,7 @@ const start = (program: Program, date: string) => {
           <div>
             <ProgramLink :program="p" :channel="channels.get(p.ch_id)">{{ titleOf(p) }}</ProgramLink>
             <span v-if="p.count" class="count"> #{{ p.count }}</span>
-            <FlagTags :flag="p.flag" />
+            <FlagTags :flag="p.flag" :comment="p.comment" />
             <DelayTag :offset="p.offset" />
             <RelayTag :program="p" />
             <small v-if="channels.get(p.ch_id)">

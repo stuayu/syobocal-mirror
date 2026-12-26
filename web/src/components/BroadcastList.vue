@@ -12,7 +12,7 @@ defineProps<{ programs: ApiProgram[]; names: Map<number, string> }>();
   <ul>
     <li v-for="p in programs" :key="p.pid">
       {{ dateTime(Date.parse(p.start)) }} {{ names.get(p.ch_id) }}<template v-if="p.count"> #{{ p.count }}</template> {{ p.special ? p.title : p.subtitle }}
-      <FlagTags :flag="p.flag" />
+      <FlagTags :flag="p.flag" :comment="p.comment" />
       <DelayTag :offset="p.offset" />
       <div v-if="noteText(p.comment)" class="comment"><RichText :parts="noteParts(p.comment)" /></div>
     </li>
