@@ -47,6 +47,8 @@ export interface Program extends Omit<ApiProgram, 'start' | 'end' | 'ch_id'> {
   relayed?: boolean;
   annict?: boolean;
   epg?: boolean;
+  /** 同じ放送を流す地方局の名前 (「すべて」の画面)。 */
+  locals?: string[];
 }
 
 export interface Slot extends Omit<Program, 'ch_id' | 'count' | 'subtitle' | 'comment'> {

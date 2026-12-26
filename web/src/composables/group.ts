@@ -14,7 +14,8 @@ watch(grouping, (on) => {
 });
 
 export const entries = (programs: Program[]): Grouped[] =>
-  grouping.value ? groupSimultaneous(programs) : programs.map((program) => ({ program, others: [] }));
+  grouping.value ? groupSimultaneous(programs) : programs.map((program) => ({ program, others: [], more: 0 }));
 
 export const channelNames = (entry: Grouped, channels: Map<number | string, ChannelInfo>) =>
-  [entry.program, ...entry.others].map((p) => channels.get(p.ch_id)?.name).filter(Boolean).join('、');
+  [...[entry.program, ...entry.others].map((p) => channels.get(p.ch_id)?.name),
+    ...([entry.program, ...entry.others].find((p) => p.locals)?.locals ?? [])].filter(Boolean).join('、');

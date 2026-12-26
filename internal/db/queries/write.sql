@@ -74,7 +74,12 @@ DELETE FROM annict_slots WHERE st_time < sqlc.arg(before)::timestamp;
 INSERT INTO annict_slots (tid, network_id, service_id, st_time, rebroadcast) VALUES ($1, $2, $3, $4, $5);
 
 -- name: AiringTitles :many
-SELECT tid, title, short_title FROM titles WHERE tid IN (
+SELECT tid, title, short_title,
+  (SELECT count(*) FROM programs n WHERE n.tid = titles.tid AND (n.deleted IS NULL OR n.deleted = 0)
+    AND n.st_time BETWEEN sqlc.arg(low)::timestamp AND sqlc.arg(high)::timestamp)::int AS airings,
+  (SELECT count(*) FROM annict_slots a WHERE a.tid = titles.tid
+    AND a.st_time BETWEEN sqlc.arg(low)::timestamp AND sqlc.arg(high)::timestamp)::int AS annict
+FROM titles WHERE tid IN (
   SELECT p.tid FROM programs p WHERE (p.deleted IS NULL OR p.deleted = 0)
     AND p.st_time BETWEEN sqlc.arg(low)::timestamp AND sqlc.arg(high)::timestamp)
 ORDER BY tid;

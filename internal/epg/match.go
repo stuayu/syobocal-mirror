@@ -43,6 +43,48 @@ func (x Index) Add(tid int32, names ...string) {
 	}
 }
 
+// Title は照合の候補にする作品と、前後の期間の放送数。
+type Title struct {
+	Tid         int32
+	Name, Short string
+	Airings     int32 // 本家の放送数。
+	Annict      int32 // Annict の放送予定の数。
+}
+
+// より放送中らしいか。Annict の予定を優先し、同じなら本家の放送数で決める。
+func (t Title) over(o Title) bool {
+	return t.Annict > o.Annict || (t.Annict == o.Annict && t.Airings > o.Airings)
+}
+
+// NewIndex は候補の作品から索引を作る。期の表記が無い番組名は、同じシリーズでAnnict に予定のある期、次に放送の多い期に当てる
+// (番組表は「作品名」だけのことが多い。放送中の期が放送数も多い)。
+func NewIndex(titles []Title) Index {
+	x := Index{}
+	for _, t := range titles {
+		x.Add(t.Tid, t.Name, t.Short)
+	}
+	for _, t := range titles {
+		best := t
+		name := norm.NFKC.String(t.Name)
+		for _, o := range titles {
+			other := norm.NFKC.String(o.Name)
+			// 「作品(第2期)」は、その「第2クール」もまとめて比べる。
+			later := strings.HasPrefix(other, name+"(第") || (strings.Contains(name, "(第") && strings.HasPrefix(other, name+"第"))
+			if later && o.over(best) {
+				best = o
+			}
+		}
+		if best.Tid != t.Tid {
+			for _, name := range []string{t.Name, t.Short} {
+				if n := fold(name); x[n] == t.Tid {
+					x[n] = best.Tid
+				}
+			}
+		}
+	}
+	return x
+}
+
 // longest は text の先頭に一致する、いちばん長い作品名を返す。
 // 前方一致は区切りの位置だけで認める (「仮面ライダーV3」を「仮面ライダー」に当てない)。
 func (x Index) longest(text string) (int32, bool) {

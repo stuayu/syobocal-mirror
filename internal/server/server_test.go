@@ -267,3 +267,21 @@ func TestListsCarryWhatClientsSearchAndMapWith(t *testing.T) {
 		t.Fatal(body)
 	}
 }
+
+// 番組表と Annict が別の作品を指していても、同じ局の同じ時刻は 1 件にする。作品は Annict、時刻は番組表。
+func TestAreaSlotsMergeTheSameBroadcast(t *testing.T) {
+	a := start(t, config.Config{})
+	testutil.Exec(t, a.pool, "INSERT INTO titles (tid, title) VALUES (900001, '作品'), (900002, '作品(第2期)')")
+	testutil.Exec(t, a.pool, "INSERT INTO stations (network_id, service_id, kind, name, region_id) VALUES (1, 2, 'GR', '局', 'fukushima')")
+	testutil.Exec(t, a.pool, "INSERT INTO epg_slots (tid, network_id, service_id, st_time, ed_time) VALUES (900001, 1, 2, '2030-01-01 08:02', '2030-01-01 08:30')")
+	testutil.Exec(t, a.pool, "INSERT INTO annict_slots (tid, network_id, service_id, st_time) VALUES (900002, 1, 2, '2030-01-01 08:00')")
+	got := a.data("/ui/areas/fukushima/days/2030-01-01.json", "programs", "tid")
+	at := a.data("/ui/areas/fukushima/days/2030-01-01.json", "programs", "start")
+	if len(got) != 1 || got[0] != float64(900002) || at[0] != "2030-01-01T17:02:00+09:00" {
+		t.Error(got, at)
+	}
+	all := a.expect("/ui/areas/all/days/2030-01-01.json", 200).Body.String()
+	if !strings.Contains(all, `"known_areas":{"900002":["fukushima"]}`) || !strings.Contains(all, `"known_tids":[]`) {
+		t.Error(all)
+	}
+}

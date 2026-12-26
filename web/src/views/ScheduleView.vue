@@ -10,7 +10,7 @@ import WeekList from '../components/WeekList.vue';
 import { now, useBodyClass, useTitle } from '../composables/page';
 import { day, master as loadMaster, revision, slots } from '../lib/api';
 import { addDays, dayOf, label, startOf } from '../lib/layout';
-import { channelFilter, channelMap, href, isGround, isWeek, relayed, span, VIEWS, type State, type View } from '../lib/schedule';
+import { channelFilter, channelMap, href, isGround, isWeek, relayed, span, withLocals, VIEWS, type State, type View } from '../lib/schedule';
 import type { ChannelInfo, Master, Program } from '../lib/types';
 
 const route = useRoute();
@@ -44,12 +44,15 @@ async function load() {
     const dates = span(target.view, target.date);
     const [master, ...lists] = await Promise.all([loadMaster(), ...dates.map(day)]);
     const local = isGround(master, target.area) ? await Promise.all(dates.map((date) => slots(target.area!, date))) : null;
+    // 「すべて」では、同時に流す地方局を数える。
+    const everywhere = !target.area && !target.group ? await Promise.all(dates.map((date) => slots('all', date))) : null;
     if (current !== turn) return;
     let programs = lists.flat();
     const extra = local ? relayed(master, target.area!, programs, local) : [];
     const filter = channelFilter(master, target);
     if (filter) programs = programs.filter((p) => filter.has(p.ch_id));
     programs = programs.concat(extra);
+    if (everywhere) programs = withLocals(master, programs, everywhere);
     const from = startOf(target.date);
     if (target.view === 'grid') programs = programs.filter((p) => p.end > from && p.start < from + 86400000);
     model.value = { state: target, master, programs, channels: channelMap(master, target.area) };

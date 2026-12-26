@@ -99,7 +99,7 @@ onUnmounted(() => removeEventListener('resize', redraw));
         </h2>
         <div class="body">
           <GuideCell v-for="item in day.items" :key="programKey(item.program)" :item="item" :channel="channels.get(item.program.ch_id)" show-channel
-            :more="item.group.others.length" :names="channelNames(item.group, channels)" />
+            :more="item.group.more" :names="channelNames(item.group, channels)" />
         </div>
       </section>
     </template>

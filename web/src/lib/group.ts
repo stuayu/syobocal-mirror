@@ -1,6 +1,9 @@
 import type { Program } from './types';
 
-export interface Grouped { program: Program; others: Program[] }
+export interface Grouped { program: Program; others: Program[]; more: number }
+
+/** 代表のほかに同じ放送を流す局の数。 */
+const count = (program: Program, others: Program[]) => others.length + (program.locals?.length ?? 0);
 
 /** 同じ作品・回・開始時刻の放送 (全国ネットの同時放送) を 1 件にまとめる。順番は最初に出た位置。 */
 export function groupSimultaneous(programs: Program[]): Grouped[] {
@@ -24,6 +27,8 @@ export function groupSimultaneous(programs: Program[]): Grouped[] {
   return [...groups.values()].map((list) => {
     // 代表は、本家に登録のある局の放送を優先する。
     const program = list.find((p) => typeof p.ch_id === 'number' && !p.relayed && !p.annict && !p.epg) ?? list[0];
-    return { program, others: list.filter((p) => p !== program) };
+    const others = list.filter((p) => p !== program);
+    const relay = list.find((p) => p.locals);
+    return { program, others, more: count({ ...program, locals: relay?.locals }, others) };
   });
 }

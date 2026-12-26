@@ -80,10 +80,51 @@ export function relayed(data: Master, area: string, programs: Program[], annict:
       const key = `${program.tid} ${program.start}`;
       if (program.relay !== station.affiliation || known.has(program.tid) || seen.has(key) || listed.has(`${program.relay} ${key}`)) continue;
       // 番組表や Annict の予定がある放送は、推定で重ねない。
-      if (added.some((a) => a.ch_id === id && a.tid === program.tid && Math.abs(a.start - program.start) < 1800000)) continue;
+      if (added.some((a) => a.ch_id === id && Math.abs(a.start - program.start) < (a.tid === program.tid ? 1800000 : 300000))) continue;
       seen.add(key);
       added.push({ ...program, ch_id: id, relayed: true, comment: '' });
     }
   }
   return added;
+}
+
+const SAME_START = 300000;
+
+/**
+ * 全局の表示で、本家の全国ネットの放送と同時に流す地方局の名前を付ける (行は増やさない)。
+ * 番組表か Annict に予定のある局と、予定の分からない局 (系列からの推定) が対象。
+ */
+export function withLocals(data: Master, programs: Program[], days: Slots[]): Program[] {
+  if (!days.length || days.some((d) => d.failed)) return programs;
+  const covered = new Set(days.flatMap((d) => d.covered));
+  const slots = new Map<number, Slots['programs']>();
+  for (const slot of days.flatMap((d) => d.programs)) {
+    const list = slots.get(slot.station);
+    if (list) list.push(slot);
+    else slots.set(slot.station, [slot]);
+  }
+  const listed = new Map<string, Set<number | string>>();
+  for (const p of programs) {
+    const key = `${p.tid} ${p.start}`;
+    const set = listed.get(key);
+    if (set) set.add(p.ch_id);
+    else listed.set(key, new Set([p.ch_id]));
+  }
+  const found = new Map<string, string[]>();
+  const locals = (p: Program) => {
+    const key = `${p.tid} ${p.start}`;
+    let names = found.get(key);
+    if (names) return names;
+    names = [];
+    for (const station of data.stations) {
+      if (!station.area || station.affiliation !== p.relay || listed.get(key)!.has(stationKey(station))) continue;
+      const at = (slots.get(station.id) ?? []).filter((s) => Math.abs(s.start - p.start) < SAME_START);
+      const known = days.some((d) => d.knownAreas?.[p.tid]?.includes(station.area!));
+      const guessed = typeof stationKey(station) === 'string' && !covered.has(station.id) && !known && !at.length;
+      if (guessed || at.some((s) => s.tid === p.tid)) names.push(station.name);
+    }
+    found.set(key, names);
+    return names;
+  };
+  return programs.map((p) => (p.relay ? { ...p, locals: locals(p) } : p));
 }

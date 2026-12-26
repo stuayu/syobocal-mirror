@@ -43,7 +43,12 @@ func (q *Queries) AiringAnnictWorks(ctx context.Context, arg AiringAnnictWorksPa
 }
 
 const airingTitles = `-- name: AiringTitles :many
-SELECT tid, title, short_title FROM titles WHERE tid IN (
+SELECT tid, title, short_title,
+  (SELECT count(*) FROM programs n WHERE n.tid = titles.tid AND (n.deleted IS NULL OR n.deleted = 0)
+    AND n.st_time BETWEEN $1::timestamp AND $2::timestamp)::int AS airings,
+  (SELECT count(*) FROM annict_slots a WHERE a.tid = titles.tid
+    AND a.st_time BETWEEN $1::timestamp AND $2::timestamp)::int AS annict
+FROM titles WHERE tid IN (
   SELECT p.tid FROM programs p WHERE (p.deleted IS NULL OR p.deleted = 0)
     AND p.st_time BETWEEN $1::timestamp AND $2::timestamp)
 ORDER BY tid
@@ -58,6 +63,8 @@ type AiringTitlesRow struct {
 	Tid        int32
 	Title      string
 	ShortTitle string
+	Airings    int32
+	Annict     int32
 }
 
 func (q *Queries) AiringTitles(ctx context.Context, arg AiringTitlesParams) ([]AiringTitlesRow, error) {
@@ -69,7 +76,13 @@ func (q *Queries) AiringTitles(ctx context.Context, arg AiringTitlesParams) ([]A
 	var items []AiringTitlesRow
 	for rows.Next() {
 		var i AiringTitlesRow
-		if err := rows.Scan(&i.Tid, &i.Title, &i.ShortTitle); err != nil {
+		if err := rows.Scan(
+			&i.Tid,
+			&i.Title,
+			&i.ShortTitle,
+			&i.Airings,
+			&i.Annict,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

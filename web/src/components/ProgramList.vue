@@ -24,7 +24,7 @@ const time = (program: Program) => {
 
 <template>
   <ol class="programs">
-    <li v-for="{ program: p, others } in rows" :key="programKey(p)" :class="{ 'on-air': now >= p.start && now < p.end, selected: selection?.key === programKey(p) }">
+    <li v-for="{ program: p, others, more } in rows" :key="programKey(p)" :class="{ 'on-air': now >= p.start && now < p.end, selected: selection?.key === programKey(p) }">
       <time>{{ time(p) }}</time>
       <div>
         <p class="name">
@@ -39,7 +39,7 @@ const time = (program: Program) => {
         <p v-if="!hideChannel" class="channel">
           <RouterLink v-if="typeof p.ch_id === 'number'" :to="`/channels/${p.ch_id}/${date}`">{{ channels.get(p.ch_id)?.name }}</RouterLink>
           <template v-else>{{ channels.get(p.ch_id)?.name }}</template>
-          <span v-if="others.length" :title="channelNames({ program: p, others }, channels)"> ほか{{ others.length }}局</span>
+          <span v-if="more" :title="channelNames({ program: p, others, more }, channels)"> ほか{{ more }}局</span>
         </p>
       </div>
     </li>

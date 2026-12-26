@@ -40,14 +40,18 @@ export interface Slots {
   programs: (Slot & { annict?: boolean; epg?: boolean })[];
   /** 番組表で予定の分かっている局。系列からの推定をしない。 */
   covered: number[];
+  /** 全局を取ったとき、作品ごとの Annict が把握している地域。 */
+  knownAreas?: Record<string, string[]>;
+  failed?: boolean;
 }
 
 /** 地方局の放送予定 (Annict)。無くても放送表は出す。 */
 export const slots = (area: string, date: string): Promise<Slots> =>
-  cached<{ known_tids: number[]; covered?: number[]; programs: (Omit<Slot, 'start' | 'end'> & { start: string; end: string; source?: string })[] }>(`/ui/areas/${area}/days/${date}.json`)
+  cached<{ known_tids: number[]; covered?: number[]; known_areas?: Record<string, string[]>; programs: (Omit<Slot, 'start' | 'end'> & { start: string; end: string; source?: string })[] }>(`/ui/areas/${area}/days/${date}.json`)
     .then((data) => ({
       known: data.known_tids,
       covered: data.covered ?? [],
+      knownAreas: data.known_areas,
       programs: data.programs.map(({ source, ...p }) => ({ ...p, start: Date.parse(p.start), end: Date.parse(p.end), ...(source === 'epg' ? { epg: true } : { annict: true }) })),
     }))
-    .catch(() => ({ known: [], covered: [], programs: [] }));
+    .catch(() => ({ known: [], covered: [], programs: [], failed: true }));

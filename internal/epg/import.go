@@ -98,10 +98,11 @@ func Run(ctx context.Context, pool *pgxpool.Pool, bases []string, now time.Time)
 	if err != nil {
 		return 0, err
 	}
-	index := Index{}
-	for _, t := range titles {
-		index.Add(t.Tid, t.Title, t.ShortTitle)
+	candidates := make([]Title, len(titles))
+	for i, t := range titles {
+		candidates[i] = Title{t.Tid, t.Title, t.ShortTitle, t.Airings, t.Annict}
 	}
+	index := NewIndex(candidates)
 
 	found := map[service]map[int64]db.InsertEPGSlotParams{}
 	until := map[service]int64{}

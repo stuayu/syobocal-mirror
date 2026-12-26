@@ -52,3 +52,20 @@ func TestMatchSkipsPromos(t *testing.T) {
 		t.Error("本編は当てる")
 	}
 }
+
+func TestIndexPrefersTheSeasonOnAir(t *testing.T) {
+	x := NewIndex([]Title{{Tid: 1, Name: "テスト作品", Airings: 4}, {Tid: 2, Name: "テスト作品(第2期)", Airings: 1},
+		{Tid: 3, Name: "テスト作品(第2期)第2クール", Airings: 40}})
+	for _, name := range []string{"テスト作品", "テスト作品 第2期"} {
+		if tid, _ := x.Match(name); tid != 3 {
+			t.Error(name, tid)
+		}
+	}
+}
+
+func TestIndexPrefersAnnict(t *testing.T) {
+	x := NewIndex([]Title{{Tid: 1, Name: "テスト作品", Airings: 40}, {Tid: 2, Name: "テスト作品(第2期)", Airings: 1, Annict: 3}})
+	if tid, _ := x.Match("テスト作品"); tid != 2 {
+		t.Error(tid)
+	}
+}
