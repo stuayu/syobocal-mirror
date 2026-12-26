@@ -12,6 +12,8 @@ import (
 	"github.com/stuayu/syobocal-mirror/internal/annict"
 	"github.com/stuayu/syobocal-mirror/internal/config"
 	"github.com/stuayu/syobocal-mirror/internal/db"
+	"github.com/stuayu/syobocal-mirror/internal/epg"
+	"github.com/stuayu/syobocal-mirror/internal/logos"
 	"github.com/stuayu/syobocal-mirror/internal/stations"
 	"github.com/stuayu/syobocal-mirror/internal/syobocal"
 )
@@ -81,6 +83,28 @@ func Annict(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) error {
 	return err
 }
 
+// EPG は番組表の放送予定を、時期が来ていれば取り込む。
+func EPG(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) error {
+	if len(cfg.EPGStations) == 0 {
+		return nil
+	}
+	if due, err := epg.Due(ctx, db.New(pool), time.Now()); err != nil || !due {
+		return err
+	}
+	n, err := epg.Run(ctx, pool, cfg.EPGStations, time.Now())
+	slog.Info("epg", "slots", n)
+	return err
+}
+
+// Logos は放送局の追加のロゴを、時期が来ていれば取り込む。
+func Logos(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) error {
+	if due, err := logos.Due(ctx, db.New(pool), time.Now()); err != nil || !due || !cfg.ShowLogos {
+		return err
+	}
+	_, err := logos.Run(ctx, pool, cfg.ChannelLogos, time.Now(), nil)
+	return err
+}
+
 // Run は中断されるまで同期を繰り返す。
 func Run(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) error {
 	client, err := syobocal.NewClient(cfg.UserAgent, cfg.SyncInterval)
@@ -104,6 +128,12 @@ func Run(ctx context.Context, cfg config.Config, pool *pgxpool.Pool) error {
 			// Annict の失敗で本家の同期は止めない。
 			if err := Annict(ctx, cfg, pool); err != nil {
 				slog.Error("annict failed", "error", err)
+			}
+			if err := EPG(ctx, cfg, pool); err != nil {
+				slog.Error("epg failed", "error", err)
+			}
+			if err := Logos(ctx, cfg, pool); err != nil {
+				slog.Error("logos failed", "error", err)
 			}
 			done, err := syobocal.State(ctx, q, "full_done")
 			full = done != ""

@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -69,9 +70,22 @@ type slot struct {
 	End     string `json:"end"`
 	Flag    int    `json:"flag"`
 	Offset  int    `json:"offset"`
+	Source  string `json:"source"`
 }
 
-// areaSlots は地方局の放送予定 (Annict) を、表示する地域と日の分だけ返す。
+// 同じ放送とみなす開始時刻のずれ。
+const sameBroadcast = 30 * time.Minute
+
+type taken struct {
+	tid int32
+	at  time.Time
+}
+
+func near(list []time.Time, at time.Time) bool {
+	return slices.ContainsFunc(list, func(t time.Time) bool { return t.Sub(at).Abs() < sameBroadcast })
+}
+
+// areaSlots は地方局などの放送予定 (番組表と Annict) を、表示する地域と日の分だけ返す。
 func (s *server) areaSlots(w http.ResponseWriter, r *http.Request) {
 	date, ok := jst.ParseDate(chi.URLParam(r, "date"))
 	area := chi.URLParam(r, "area")
@@ -105,11 +119,37 @@ func (s *server) areaSlots(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		from, to := jst.BroadcastRange(date, 1)
+		// 本家の局に予定がある分と、番組表にある分は二重に出さない。
+		channelOf := map[int64]int32{}
+		for _, st := range list {
+			if st.ChID != nil {
+				channelOf[st.ID] = *st.ChID
+			}
+		}
+		listed, err := s.q.ProgramKeysBetween(ctx, db.ProgramKeysBetweenParams{Low: from.Add(-sameBroadcast), High: to.Add(sameBroadcast)})
+		if err != nil {
+			return nil, err
+		}
+		type broadcast struct {
+			ch  int32
+			tid int32
+		}
+		upstream := map[broadcast][]time.Time{}
+		for _, p := range listed {
+			upstream[broadcast{p.ChID, p.Tid}] = append(upstream[broadcast{p.ChID, p.Tid}], p.StTime)
+		}
+		guide, err := s.q.EPGSlotsBetween(ctx, db.EPGSlotsBetweenParams{Low: from, High: to})
+		if err != nil {
+			return nil, err
+		}
 		rows, err := s.q.SlotsBetween(ctx, db.SlotsBetweenParams{Low: from, High: to})
 		if err != nil {
 			return nil, err
 		}
 		tids := []int32{}
+		for _, row := range guide {
+			tids = append(tids, row.Tid)
+		}
 		for _, row := range rows {
 			tids = append(tids, row.Tid)
 		}
@@ -130,12 +170,29 @@ func (s *server) areaSlots(w http.ResponseWriter, r *http.Request) {
 			length[l.Tid] = time.Duration(l.Seconds) * time.Second
 		}
 		programs := []slot{}
-		for _, row := range rows {
-			station, ok := local[service{row.NetworkID, row.ServiceID}]
-			title, has := byTID[row.Tid]
+		used := map[int64][]taken{}
+		add := func(id, source string, network, sid, tid int32, start, end time.Time, flag int) {
+			station, ok := local[service{network, sid}]
+			title, has := byTID[tid]
 			if !ok || !has {
-				continue
+				return
 			}
+			if ch, ok := channelOf[station]; ok && near(upstream[broadcast{ch, tid}], start) {
+				return
+			}
+			for _, t := range used[station] {
+				if t.tid == tid && near([]time.Time{t.at}, start) {
+					return
+				}
+			}
+			used[station] = append(used[station], taken{tid, start})
+			programs = append(programs, slot{id, tid, title.Title, title.Cat, station, jst.ISO(start), jst.ISO(end), flag, 0, source})
+		}
+		// 番組表は放送波の情報なので、先に入れて優先する。
+		for _, row := range guide {
+			add("e"+strconv.FormatInt(row.ID, 10), "epg", row.NetworkID, row.ServiceID, row.Tid, row.StTime, row.EdTime, 0)
+		}
+		for _, row := range rows {
 			d := length[row.Tid]
 			if d <= 0 {
 				d = 30 * time.Minute
@@ -144,9 +201,19 @@ func (s *server) areaSlots(w http.ResponseWriter, r *http.Request) {
 			if row.Rebroadcast {
 				flag = 8
 			}
-			programs = append(programs, slot{"a" + strconv.FormatInt(row.ID, 10), row.Tid, title.Title, title.Cat, station,
-				jst.ISO(row.StTime), jst.ISO(row.StTime.Add(d)), flag, 0})
+			add("a"+strconv.FormatInt(row.ID, 10), "annict", row.NetworkID, row.ServiceID, row.Tid, row.StTime, row.StTime.Add(d), flag)
 		}
-		return object{"programs": programs, "known_tids": known}, nil
+		// 番組表でその日の分かっている局には、系列からの推定をしない。
+		services, err := s.q.EPGServices(ctx)
+		if err != nil {
+			return nil, err
+		}
+		covered := []int64{}
+		for _, c := range services {
+			if id, ok := local[service{c.NetworkID, c.ServiceID}]; ok && !c.Until.Before(to) && to.After(time.Now()) {
+				covered = append(covered, id)
+			}
+		}
+		return object{"programs": programs, "known_tids": known, "covered": covered}, nil
 	})
 }

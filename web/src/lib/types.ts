@@ -46,6 +46,7 @@ export interface Program extends Omit<ApiProgram, 'start' | 'end' | 'ch_id'> {
   end: number;
   relayed?: boolean;
   annict?: boolean;
+  epg?: boolean;
 }
 
 export interface Slot extends Omit<Program, 'ch_id' | 'count' | 'subtitle' | 'comment'> {
@@ -93,4 +94,5 @@ export interface Selection {
   offset?: number;
   relayed?: string;
   annict?: boolean;
+  epg?: boolean;
 }

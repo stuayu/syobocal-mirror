@@ -42,6 +42,44 @@ func (q *Queries) AiringAnnictWorks(ctx context.Context, arg AiringAnnictWorksPa
 	return items, nil
 }
 
+const airingTitles = `-- name: AiringTitles :many
+SELECT tid, title, short_title FROM titles WHERE tid IN (
+  SELECT p.tid FROM programs p WHERE (p.deleted IS NULL OR p.deleted = 0)
+    AND p.st_time BETWEEN $1::timestamp AND $2::timestamp)
+ORDER BY tid
+`
+
+type AiringTitlesParams struct {
+	Low  time.Time
+	High time.Time
+}
+
+type AiringTitlesRow struct {
+	Tid        int32
+	Title      string
+	ShortTitle string
+}
+
+func (q *Queries) AiringTitles(ctx context.Context, arg AiringTitlesParams) ([]AiringTitlesRow, error) {
+	rows, err := q.db.Query(ctx, airingTitles, arg.Low, arg.High)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AiringTitlesRow
+	for rows.Next() {
+		var i AiringTitlesRow
+		if err := rows.Scan(&i.Tid, &i.Title, &i.ShortTitle); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const deleteAnnictWorks = `-- name: DeleteAnnictWorks :exec
 DELETE FROM annict_works
 `
@@ -61,6 +99,30 @@ func (q *Queries) DeleteBroadcastChannels(ctx context.Context, keep []int32) (in
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const deleteEPGSlots = `-- name: DeleteEPGSlots :exec
+DELETE FROM epg_slots WHERE network_id = $1 AND service_id = $2 AND ed_time > $3::timestamp
+`
+
+type DeleteEPGSlotsParams struct {
+	NetworkID int32
+	ServiceID int32
+	Low       time.Time
+}
+
+func (q *Queries) DeleteEPGSlots(ctx context.Context, arg DeleteEPGSlotsParams) error {
+	_, err := q.db.Exec(ctx, deleteEPGSlots, arg.NetworkID, arg.ServiceID, arg.Low)
+	return err
+}
+
+const deleteOldEPGSlots = `-- name: DeleteOldEPGSlots :exec
+DELETE FROM epg_slots WHERE st_time < $1::timestamp
+`
+
+func (q *Queries) DeleteOldEPGSlots(ctx context.Context, before time.Time) error {
+	_, err := q.db.Exec(ctx, deleteOldEPGSlots, before)
+	return err
 }
 
 const deleteOldSlots = `-- name: DeleteOldSlots :exec
@@ -105,6 +167,29 @@ type DeleteVanishedProgramsParams struct {
 // 期間内にあったはずで返ってこないものは、本家から消えた予定。24 時間超は Range で返らないので残す。
 func (q *Queries) DeleteVanishedPrograms(ctx context.Context, arg DeleteVanishedProgramsParams) error {
 	_, err := q.db.Exec(ctx, deleteVanishedPrograms, arg.Low, arg.High, arg.Pids)
+	return err
+}
+
+const insertEPGSlot = `-- name: InsertEPGSlot :exec
+INSERT INTO epg_slots (tid, network_id, service_id, st_time, ed_time) VALUES ($1, $2, $3, $4, $5)
+`
+
+type InsertEPGSlotParams struct {
+	Tid       int32
+	NetworkID int32
+	ServiceID int32
+	StTime    time.Time
+	EdTime    time.Time
+}
+
+func (q *Queries) InsertEPGSlot(ctx context.Context, arg InsertEPGSlotParams) error {
+	_, err := q.db.Exec(ctx, insertEPGSlot,
+		arg.Tid,
+		arg.NetworkID,
+		arg.ServiceID,
+		arg.StTime,
+		arg.EdTime,
+	)
 	return err
 }
 
@@ -217,5 +302,37 @@ func (q *Queries) SupplementChannel(ctx context.Context, arg SupplementChannelPa
 		arg.RegionID,
 		arg.Affiliation,
 	)
+	return err
+}
+
+const upsertChannelLogo = `-- name: UpsertChannelLogo :exec
+INSERT INTO channel_logos (ch_id, logo_digest, logo) VALUES ($1, $2, $3)
+ON CONFLICT (ch_id) DO UPDATE SET logo_digest = EXCLUDED.logo_digest, logo = EXCLUDED.logo
+`
+
+type UpsertChannelLogoParams struct {
+	ChID       int32
+	LogoDigest string
+	Logo       []byte
+}
+
+func (q *Queries) UpsertChannelLogo(ctx context.Context, arg UpsertChannelLogoParams) error {
+	_, err := q.db.Exec(ctx, upsertChannelLogo, arg.ChID, arg.LogoDigest, arg.Logo)
+	return err
+}
+
+const upsertEPGService = `-- name: UpsertEPGService :exec
+INSERT INTO epg_services (network_id, service_id, until) VALUES ($1, $2, $3)
+ON CONFLICT (network_id, service_id) DO UPDATE SET until = EXCLUDED.until
+`
+
+type UpsertEPGServiceParams struct {
+	NetworkID int32
+	ServiceID int32
+	Until     time.Time
+}
+
+func (q *Queries) UpsertEPGService(ctx context.Context, arg UpsertEPGServiceParams) error {
+	_, err := q.db.Exec(ctx, upsertEPGService, arg.NetworkID, arg.ServiceID, arg.Until)
 	return err
 }

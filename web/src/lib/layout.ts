@@ -86,6 +86,20 @@ function segments(text: string): Part[] {
 const URL_TEXT = /(https?:\/\/[^\s<>"]+)/;
 export const noteParts = (comment?: string | null): Part[] => segments((comment ?? "").replace(/^!+\s*/, "")).flatMap((part): Part[] => (part.url ? [part]
   : part.text.split(URL_TEXT).map((text, i) => (i % 2 ? { text, url: text } : { text })).filter((p) => p.text)));
+// URL がそのまま書かれたリンクは、長くて読みにくいので行き先の名前で出す。名前の付いたリンクはそのまま。
+const SITES: Record<string, string> = {
+  "abema.tv": "ABEMA", "youtube.com": "YouTube", "youtu.be": "YouTube", "x.com": "X", "twitter.com": "X",
+  "prtimes.jp": "PR TIMES", "nicovideo.jp": "ニコニコ", "live.nicovideo.jp": "ニコニコ生放送", "ch.nicovideo.jp": "ニコニコチャンネル",
+};
+export function linkLabel({ text, url }: Part): string {
+  if (!url || text !== url) return text;
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, "");
+    return `${SITES[host] ?? host} ↗`;
+  } catch {
+    return text;
+  }
+}
 // 番組表の枠には、URL を除いた文だけを出す。
 export const noteText = (comment?: string | null) => noteParts(comment).map((p) => (p.url && p.url === p.text ? "" : p.text)).join("").trim();
 

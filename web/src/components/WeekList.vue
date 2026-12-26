@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { channelNames, entries } from '../composables/group';
 import { selection } from '../composables/panel';
 import { now } from '../composables/page';
 import { addDays, clock, dayOf, label, noteText, weekday } from '../lib/layout';
@@ -17,7 +18,7 @@ const days = computed(() => Array.from({ length: 7 }, (_, i) => {
   const date = addDays(props.state.date, i);
   const list = props.programs.filter((p) => dayOf(p.start) === date)
     .sort((a, b) => a.start - b.start || Number(a.ch_id) - Number(b.ch_id) || 0);
-  return { date, list };
+  return { date, list: entries(list) };
 }));
 const start = (program: Program, date: string) => {
   const { hour, minute } = clock(program.start, date);
@@ -32,7 +33,7 @@ const start = (program: Program, date: string) => {
         <NavLink :to="href({ ...state, view: 'grid', date: day.date })">{{ label(day.date) }}</NavLink>
       </h2>
       <ol v-if="day.list.length" class="entries">
-        <li v-for="p in day.list" :key="programKey(p)"
+        <li v-for="{ program: p, others } in day.list" :key="programKey(p)"
           :class="[`cat${p.cat ?? 0}`, { 'on-air': now >= p.start && now < p.end, ended: now >= p.end, selected: selection?.key === programKey(p) }]">
           <time :class="start(p, day.date).band">{{ start(p, day.date).text }}</time>
           <div>
@@ -43,6 +44,7 @@ const start = (program: Program, date: string) => {
             <RelayTag :program="p" />
             <small v-if="channels.get(p.ch_id)">
               <img v-if="channels.get(p.ch_id)!.logo" :src="channels.get(p.ch_id)!.logo!" alt="" width="25" height="15" decoding="async">{{ channels.get(p.ch_id)!.name }}
+              <span v-if="others.length" :title="channelNames({ program: p, others }, channels)"> ほか{{ others.length }}局</span>
             </small>
             <small v-if="noteText(p.comment)" class="comment">{{ noteText(p.comment) }}</small>
           </div>

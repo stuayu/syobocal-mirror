@@ -145,6 +145,10 @@ func (s *server) master(ctx context.Context) (any, error) {
 		return nil, err
 	}
 	logos := map[int32]*string{}
+	extra, err := s.q.ChannelLogos(ctx)
+	if err != nil {
+		return nil, err
+	}
 	entries := make([]object, len(list))
 	for i, st := range list {
 		if st.ChID != nil {
@@ -154,6 +158,12 @@ func (s *server) master(ctx context.Context) (any, error) {
 		}
 		entries[i] = object{"id": st.ID, "ch_id": st.ChID, "affiliation": st.Affiliation, "name": stations.DisplayName(st.Kind, st.Name),
 			"number": stations.Number(st.Kind, st.RemoteKey, st.ServiceID), "logo": s.logoPath(st.LogoDigest), "area": stations.Area(st.Kind, st.RegionID)}
+	}
+	// 放送波にロゴの無い局 (配信・ラジオなど) は、別に取り込んだロゴを使う。
+	for _, l := range extra {
+		if logos[l.ChID] == nil {
+			logos[l.ChID] = s.logoPath(&l.LogoDigest)
+		}
 	}
 	order := map[int32]int32{}
 	for _, g := range groups {

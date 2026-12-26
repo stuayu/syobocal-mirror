@@ -1,0 +1,10 @@
+[
+  { "group": "AbemaTV", "url": "https://image.p-c2-x.abema-tv.com/image/assets/img_icon.png?height=180&quality=75&version=20200413&width=180" },
+  { "ch_ids": [178, 205], "url": "https://www.youtube.com/s/desktop/10f48ce7/img/favicon_144x144.png" },
+  { "ch_ids": [41], "url": "https://radiko.jp/v2/static/station/logo/QRR/lrtrim/224x100.png" },
+  { "ch_ids": [30], "url": "https://radiko.jp/v2/static/station/logo/LFR/lrtrim/224x100.png" },
+  { "ch_ids": [187], "station": "TOKYO MX" },
+  { "ch_ids": [9], "station": "NHKBS1" },
+  { "ch_ids": [21], "station": "BSアニマックス" },
+  { "ch_ids": [163], "station": "ディズニーch" }
+]

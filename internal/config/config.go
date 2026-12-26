@@ -18,6 +18,8 @@ type Config struct {
 	DBWebPassword, DBSyncPassword, SiteURL      string
 	DefaultArea, UserAgent, AnnictToken, ARMURL string
 	SyncInterval, AnnictInterval                time.Duration
+	EPGStations                                 []string
+	ChannelLogos                                string
 	StationsDir, PublicDir, ChannelMap          string
 }
 
@@ -59,6 +61,9 @@ func Load() Config {
 		DefaultArea: os.Getenv("DEFAULT_AREA"), UserAgent: os.Getenv("SYNC_USER_AGENT"), AnnictToken: os.Getenv("ANNICT_TOKEN"), ARMURL: arm,
 		SyncInterval: seconds("SYNC_INTERVAL_SECONDS", 5), AnnictInterval: seconds("ANNICT_INTERVAL_SECONDS", 3),
 		StationsDir: env("STATIONS_DIR", "data/stations"), PublicDir: env("PUBLIC_DIR", "third_party/konomitv"),
-		ChannelMap: env("CHANNEL_MAP", "config/channel_map.json"),
+		ChannelMap:   env("CHANNEL_MAP", "config/channel_map.json"),
+		ChannelLogos: env("CHANNEL_LOGOS", "config/channel_logos.json"),
+		// 番組表を読み取る EPGStation (空白かカンマ区切り)。空なら取り込まない。
+		EPGStations: strings.FieldsFunc(os.Getenv("EPGSTATION_URLS"), func(r rune) bool { return r == ',' || r == ' ' }),
 	}
 }

@@ -20,7 +20,7 @@ FROM docker.io/library/alpine:3
 RUN apk add --no-cache ca-certificates tzdata && adduser -D -H -u 65532 app
 WORKDIR /app
 COPY --from=build /goyomi /app/goyomi
-COPY config/channel_map.json ./config/
+COPY config/channel_map.json config/channel_logos.json ./config/
 COPY third_party ./third_party
 USER app
 EXPOSE 3000

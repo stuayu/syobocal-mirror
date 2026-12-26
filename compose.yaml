@@ -106,6 +106,7 @@ services:
       SYNC_INTERVAL_SECONDS: ${SYNC_INTERVAL_SECONDS:-5}
       ANNICT_INTERVAL_SECONDS: ${ANNICT_INTERVAL_SECONDS:-3}
       ANNICT_TOKEN: ${ANNICT_TOKEN:-}
+      EPGSTATION_URLS: ${EPGSTATION_URLS:-}
       # 未設定なら既定の取得元、空にすると取得しない
       ARM_URL: ${ARM_URL-https://raw.githubusercontent.com/kawaiioverflow/arm/master/arm.json}
 

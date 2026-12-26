@@ -53,7 +53,10 @@ export function channelMap(data: Master, area?: string): Map<number | string, Ch
   return map;
 }
 
-/** 本家に局の無い地方局には、Annict の予定と、同じ系列で同時に流れる番組 (推定) を割り当てる。 */
+/**
+ * 地域の局に、番組表と Annict の予定を足す。予定の分からない地方局には、同じ系列で同時に流れる番組 (推定) を割り当てる。
+ * 本家の予定との重複は、サーバが除いて返す。
+ */
 export function relayed(data: Master, area: string, programs: Program[], annict: Slots[]): Program[] {
   const inArea = data.stations.filter((s) => s.area === area);
   const locals = inArea.filter((s) => typeof stationKey(s) === 'string');
@@ -61,19 +64,23 @@ export function relayed(data: Master, area: string, programs: Program[], annict:
   const own = new Map(inArea.filter((s) => typeof stationKey(s) === 'number').map((s) => [s.ch_id as number | string, s.affiliation]));
   const listed = new Set(programs.filter((p) => own.has(p.ch_id)).map((p) => `${own.get(p.ch_id)} ${p.tid} ${p.start}`));
   const known = new Set(annict.flatMap((day) => day.known));
-  const registered = new Map(locals.map((s) => [s.id, s]));
+  const registered = new Map(inArea.map((s) => [s.id, s]));
+  const covered = new Set(annict.flatMap((day) => day.covered ?? []));
   const added: Program[] = [];
-  // Annict に地方局の予定がある分は、そちらを使う。
+  // 番組表や Annict に予定がある分は、そちらを使う。
   for (const slot of annict.flatMap((day) => day.programs)) {
     const station = registered.get(slot.station);
     if (station) added.push({ ...slot, ch_id: stationKey(station), count: null, subtitle: null, comment: '' });
   }
   for (const station of locals) {
     const id = stationKey(station);
+    if (covered.has(station.id)) continue;
     const seen = new Set<string>();
     for (const program of programs) {
       const key = `${program.tid} ${program.start}`;
       if (program.relay !== station.affiliation || known.has(program.tid) || seen.has(key) || listed.has(`${program.relay} ${key}`)) continue;
+      // 番組表や Annict の予定がある放送は、推定で重ねない。
+      if (added.some((a) => a.ch_id === id && a.tid === program.tid && Math.abs(a.start - program.start) < 1800000)) continue;
       seen.add(key);
       added.push({ ...program, ch_id: id, relayed: true, comment: '' });
     }

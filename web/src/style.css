@@ -71,7 +71,7 @@ main.wide { max-width: none; padding: 8px; }
 .cell.first { border-left-color: #d9822b; }
 .cell.on-air { background: var(--mark); }
 .cell:hover, .cell:focus-visible { z-index: 1; border-color: var(--accent); }
-.now { position: absolute; left: 0; right: 0; height: 2px; background: #e0393e; z-index: 2; pointer-events: none; min-width: 100%; }
+.now { position: absolute; left: 0; height: 2px; background: #e0393e; z-index: 2; pointer-events: none; min-width: 100%; }
 @media (max-width: 599px) {
   .guide { --ppm: 2.6px; --col: 132px; height: calc(100dvh - 250px); }
   .toolbar .days { width: 100%; gap: 4px; }
@@ -352,3 +352,6 @@ ul.notices { list-style: none; margin: 4px 0; padding: 0; font-size: .82rem; lin
 .notices li { padding: 3px 0; border-bottom: 1px solid var(--line); }
 .notices li.important { font-weight: 700; }
 .notices small { display: block; color: var(--muted); font-weight: 400; }
+.grouping { display: flex; gap: 6px; align-items: center; white-space: nowrap; font-size: .85rem; }
+.grouping input { flex: 0 0 auto; width: 18px; height: 18px; min-height: 0; margin: 0; }
+.quick .grouping { display: none; }

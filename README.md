@@ -52,6 +52,7 @@ docker compose logs -f sync       # 取り込みの進み具合
 | `PG_EFFECTIVE_CACHE_SIZE` | `1GB` | PostgreSQL がキャッシュに使えると見なす量 |
 | `WEB_MEMORY` / `SYNC_MEMORY` / `DB_MEMORY` | `512m` / `512m` / `1g` | コンテナのメモリ上限 |
 | `ARM_URL` | arm の `arm.json` | Annict の作品 ID の対応表の取得元。空にすると取得しない |
+| `EPGSTATION_URLS` | 空 | 番組表を読み取る [EPGStation](https://github.com/stuayu/EPGStation) (カンマ区切り)。空なら取り込まない |
 | `ANNICT_TOKEN` | 空 | Annict のトークン。空なら地方局の放送予定を取得しない |
 | `ANNICT_INTERVAL_SECONDS` | `3` | Annict への要求の間隔 |
 
@@ -137,6 +138,19 @@ docker compose restart sync      # 取り込み (すぐ反映するなら docker
 - 本家に無い局は「予定の登録なし」として載せます。他局の予定で補うことはしません。
 - 本家で空欄の番組表上の名称・リモコン番号・局グループを埋め、network/service ID・地域・系列を足します。本家に無い局は ChID 1000000 以降で追加します。これらは `db.php` の `ChLookup` と `/api/v1/channels.json` にも出ます。
 - ロゴは各放送局の著作物・商標です (KonomiTV の MIT ライセンスは利用を許可するものではありません)。公開サイトでの掲載が問題になる場合は `SHOW_LOGOS=0` にします。`data/` は Git に含めません。
+
+## 番組表からの取り込み
+
+`EPGSTATION_URLS` を指定すると、6 時間ごとに各 EPGStation の 8 日分の番組表を読み、アニメの番組を放送中の作品に題名で対応づけます (`goyomi epg`)。
+
+- 保存するのは作品・局・時刻だけです。番組名や概要は保存せず、公開 API にも含めません (画面の地域の表示だけに使います)。
+- 本家に同じ局・作品の予定があれば、本家を優先します。番組表の予定がある局には「系列」の推定をしません。
+- 題名の照合は推定で、誤りや取りこぼしがあります。
+- 受信している局だけが対象です。過去の分は、取り込みを始めてからの 35 日分が残ります。
+
+## 追加の局ロゴ
+
+放送波にロゴの無い配信・ラジオの局は、`config/channel_logos.json` の取得元から週 1 回取り込みます (`goyomi logos`)。ロゴは各社の商標です。`SHOW_LOGOS=0` でまとめて消えます。
 
 ## Annict 連携
 

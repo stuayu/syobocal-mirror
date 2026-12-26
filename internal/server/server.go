@@ -228,7 +228,7 @@ func (s *server) logo(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := context.WithoutCancel(r.Context())
 	res, err := s.cache.fetch("logo "+digest, 24*time.Hour, func() (response, error) {
-		logos, err := s.pool.Query(ctx, "SELECT logo FROM stations WHERE logo_digest = $1 LIMIT 1", digest)
+		logos, err := s.pool.Query(ctx, "SELECT logo FROM stations WHERE logo_digest = $1 UNION ALL SELECT logo FROM channel_logos WHERE logo_digest = $1 LIMIT 1", digest)
 		if err != nil {
 			return response{}, err
 		}

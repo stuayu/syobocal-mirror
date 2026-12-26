@@ -8,7 +8,7 @@ import DelayTag from './DelayTag.vue';
 import ProgramLink from './ProgramLink.vue';
 import RelayTag from './RelayTag.vue';
 
-defineProps<{ item: Placed<Program>; channel?: ChannelInfo; showChannel?: boolean }>();
+defineProps<{ item: Placed<Program>; channel?: ChannelInfo; showChannel?: boolean; more?: number; names?: string }>();
 </script>
 
 <template>
@@ -21,6 +21,7 @@ defineProps<{ item: Placed<Program>; channel?: ChannelInfo; showChannel?: boolea
     <b>{{ two(new Date(item.program.start).getUTCMinutes()) }}</b>{{ ' ' }}<DelayTag :offset="item.program.offset" /><RelayTag :program="item.program" />{{ titleOf(item.program) }}
     <small v-if="showChannel">
       <img v-if="channel?.logo" :src="channel.logo" alt="" width="25" height="15" decoding="async">{{ channel?.name }}
+      <span v-if="more" :title="names">ほか{{ more }}局</span>
     </small>
     <small v-else-if="item.program.subtitle">{{ item.program.subtitle }}</small>
     <small v-if="noteText(item.program.comment)" class="comment">{{ noteText(item.program.comment) }}</small>

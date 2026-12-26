@@ -72,3 +72,26 @@ DELETE FROM annict_slots WHERE st_time < sqlc.arg(before)::timestamp;
 
 -- name: InsertSlot :exec
 INSERT INTO annict_slots (tid, network_id, service_id, st_time, rebroadcast) VALUES ($1, $2, $3, $4, $5);
+
+-- name: AiringTitles :many
+SELECT tid, title, short_title FROM titles WHERE tid IN (
+  SELECT p.tid FROM programs p WHERE (p.deleted IS NULL OR p.deleted = 0)
+    AND p.st_time BETWEEN sqlc.arg(low)::timestamp AND sqlc.arg(high)::timestamp)
+ORDER BY tid;
+
+-- name: DeleteEPGSlots :exec
+DELETE FROM epg_slots WHERE network_id = $1 AND service_id = $2 AND ed_time > sqlc.arg(low)::timestamp;
+
+-- name: DeleteOldEPGSlots :exec
+DELETE FROM epg_slots WHERE st_time < sqlc.arg(before)::timestamp;
+
+-- name: InsertEPGSlot :exec
+INSERT INTO epg_slots (tid, network_id, service_id, st_time, ed_time) VALUES ($1, $2, $3, $4, $5);
+
+-- name: UpsertEPGService :exec
+INSERT INTO epg_services (network_id, service_id, until) VALUES ($1, $2, $3)
+ON CONFLICT (network_id, service_id) DO UPDATE SET until = EXCLUDED.until;
+
+-- name: UpsertChannelLogo :exec
+INSERT INTO channel_logos (ch_id, logo_digest, logo) VALUES ($1, $2, $3)
+ON CONFLICT (ch_id) DO UPDATE SET logo_digest = EXCLUDED.logo_digest, logo = EXCLUDED.logo;

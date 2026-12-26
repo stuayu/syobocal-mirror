@@ -17,12 +17,14 @@ import (
 	"github.com/stuayu/syobocal-mirror/internal/config"
 	"github.com/stuayu/syobocal-mirror/internal/daemon"
 	"github.com/stuayu/syobocal-mirror/internal/db"
+	"github.com/stuayu/syobocal-mirror/internal/epg"
+	"github.com/stuayu/syobocal-mirror/internal/logos"
 	"github.com/stuayu/syobocal-mirror/internal/server"
 	"github.com/stuayu/syobocal-mirror/internal/stations"
 	"github.com/stuayu/syobocal-mirror/web"
 )
 
-const usage = "usage: goyomi serve|sync|migrate|stations|annict [arm.json]|annict-slots|health|export-stations http://epgstation:8888 ..."
+const usage = "usage: goyomi serve|sync|migrate|stations|annict [arm.json]|annict-slots|epg|logos|health|export-stations http://epgstation:8888 ..."
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -99,6 +101,17 @@ func run(ctx context.Context, args []string) error {
 	case "stations":
 		n, err := daemon.Loader(cfg, pool).Load(ctx)
 		fmt.Println("stations:", n)
+		return err
+	case "epg":
+		if len(cfg.EPGStations) == 0 {
+			return errors.New("EPGSTATION_URLS がありません")
+		}
+		n, err := epg.Run(ctx, pool, cfg.EPGStations, time.Now())
+		fmt.Println("epg slots:", n)
+		return err
+	case "logos":
+		n, err := logos.Run(ctx, pool, cfg.ChannelLogos, time.Now(), nil)
+		fmt.Println("channel logos:", n)
 		return err
 	case "annict":
 		var body []byte

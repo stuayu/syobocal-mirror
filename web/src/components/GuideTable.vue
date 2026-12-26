@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, useTemplateRef, watch } from 'vue';
+import { channelNames, entries } from '../composables/group';
 import { now } from '../composables/page';
 import { addDays, dayOf, label, place, startOf, weekday } from '../lib/layout';
 import { programKey } from '../lib/present';
@@ -18,7 +19,9 @@ const from = computed(() => startOf(props.state.date));
 
 const days = computed(() => Array.from({ length: 7 }, (_, i) => {
   const date = addDays(props.state.date, i);
-  const items = place(props.programs.filter((p) => dayOf(p.start) === date), startOf(date));
+  const grouped = entries(props.programs.filter((p) => dayOf(p.start) === date));
+  const others = new Map(grouped.map((g) => [programKey(g.program), g]));
+  const items = place(grouped.map((g) => g.program), startOf(date)).map((item) => ({ ...item, group: others.get(programKey(item.program))! }));
   return { date, items, width: Math.max(1, ...items.map((item) => item.lanes)) };
 }));
 
@@ -46,6 +49,8 @@ function drawNow(): number | null {
   line.value.hidden = minutes < 0 || minutes >= (byDay.value ? 7 : 1) * 1440;
   minutes %= 1440;
   line.value.style.top = `${guide.value.querySelector<HTMLElement>('.head')!.offsetHeight + minutes * scale()}px`;
+  // 横にスクロールしても切れないように、表の全幅に引く。
+  line.value.style.width = `${guide.value.querySelector<HTMLElement>('.hours')!.offsetWidth + [...guide.value.querySelectorAll<HTMLElement>(':scope > .column')].reduce((sum, c) => sum + c.offsetWidth, 0)}px`;
   return line.value.hidden ? null : minutes;
 }
 
@@ -66,7 +71,15 @@ watch(() => props.programs, async () => {
   if (guide.value) guide.value.scrollLeft = left;
 }, { flush: 'pre' });
 watch(now, drawNow, { flush: 'post' });
-onMounted(() => settle(null));
+// まとめ表示の切り替えなどで列の幅が変わる。
+watch([days, columns], drawNow, { flush: 'post' });
+// 幅が変わったら線を引き直す。
+const redraw = () => { drawNow(); };
+onMounted(() => {
+  settle(null);
+  addEventListener('resize', redraw);
+});
+onUnmounted(() => removeEventListener('resize', redraw));
 </script>
 
 <template>
@@ -85,7 +98,8 @@ onMounted(() => settle(null));
           <NavLink :to="href({ ...state, view: 'grid', date: day.date })">{{ label(day.date) }}</NavLink>
         </h2>
         <div class="body">
-          <GuideCell v-for="item in day.items" :key="programKey(item.program)" :item="item" :channel="channels.get(item.program.ch_id)" show-channel />
+          <GuideCell v-for="item in day.items" :key="programKey(item.program)" :item="item" :channel="channels.get(item.program.ch_id)" show-channel
+            :more="item.group.others.length" :names="channelNames(item.group, channels)" />
         </div>
       </section>
     </template>

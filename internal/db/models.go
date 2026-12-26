@@ -47,6 +47,27 @@ type ChannelGroup struct {
 	LastUpdate *time.Time
 }
 
+type ChannelLogo struct {
+	ChID       int32
+	LogoDigest string
+	Logo       []byte
+}
+
+type EpgService struct {
+	NetworkID int32
+	ServiceID int32
+	Until     time.Time
+}
+
+type EpgSlot struct {
+	ID        int64
+	Tid       int32
+	NetworkID int32
+	ServiceID int32
+	StTime    time.Time
+	EdTime    time.Time
+}
+
 type Program struct {
 	Pid         int64
 	Tid         int32

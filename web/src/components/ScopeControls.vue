@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, inject } from 'vue';
 import { useRouter } from 'vue-router';
+import { grouping } from '../composables/group';
 import { href, VIEWS, type State } from '../lib/schedule';
 import type { Master } from '../lib/types';
 import NavLink from './NavLink.vue';
@@ -30,4 +31,5 @@ const go = (event: Event) => router.push((event.target as HTMLSelectElement).val
   <nav class="views" aria-label="表示の切り替え">
     <NavLink v-for="[view, name] in VIEWS" :key="view" :to="href({ ...state, view })" :current="state.view === view">{{ name }}</NavLink>
   </nav>
+  <label v-if="state.view !== 'grid'" class="grouping"><input v-model="grouping" type="checkbox">同時放送をまとめる</label>
 </template>

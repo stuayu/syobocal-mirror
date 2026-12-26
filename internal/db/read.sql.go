@@ -90,6 +90,71 @@ func (q *Queries) AnnictID(ctx context.Context, tid int32) (int32, error) {
 	return annict_id, err
 }
 
+const broadcastCounts = `-- name: BroadcastCounts :many
+SELECT ch_id, count(*) AS count FROM programs
+WHERE (deleted IS NULL OR deleted = 0) AND st_time >= $1::timestamp AND st_time < $2::timestamp
+GROUP BY ch_id
+`
+
+type BroadcastCountsParams struct {
+	Low  time.Time
+	High time.Time
+}
+
+type BroadcastCountsRow struct {
+	ChID  int32
+	Count int64
+}
+
+func (q *Queries) BroadcastCounts(ctx context.Context, arg BroadcastCountsParams) ([]BroadcastCountsRow, error) {
+	rows, err := q.db.Query(ctx, broadcastCounts, arg.Low, arg.High)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []BroadcastCountsRow
+	for rows.Next() {
+		var i BroadcastCountsRow
+		if err := rows.Scan(&i.ChID, &i.Count); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const channelLogos = `-- name: ChannelLogos :many
+SELECT ch_id, logo_digest FROM channel_logos
+`
+
+type ChannelLogosRow struct {
+	ChID       int32
+	LogoDigest string
+}
+
+func (q *Queries) ChannelLogos(ctx context.Context) ([]ChannelLogosRow, error) {
+	rows, err := q.db.Query(ctx, channelLogos)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ChannelLogosRow
+	for rows.Next() {
+		var i ChannelLogosRow
+		if err := rows.Scan(&i.ChID, &i.LogoDigest); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const compatChannels = `-- name: CompatChannels :many
 SELECT ch_id, name, iepg_name, url, epg_url, comment, ch_gid, ch_number, last_update, source, network_id, service_id, region_id, affiliation FROM channels
 WHERE ($1::int[] IS NULL OR ch_id = ANY($1::int[]))
@@ -318,6 +383,66 @@ func (q *Queries) CompatTitles(ctx context.Context, arg CompatTitlesParams) ([]T
 	return items, nil
 }
 
+const ePGServices = `-- name: EPGServices :many
+SELECT network_id, service_id, until FROM epg_services
+`
+
+func (q *Queries) EPGServices(ctx context.Context) ([]EpgService, error) {
+	rows, err := q.db.Query(ctx, ePGServices)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []EpgService
+	for rows.Next() {
+		var i EpgService
+		if err := rows.Scan(&i.NetworkID, &i.ServiceID, &i.Until); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ePGSlotsBetween = `-- name: EPGSlotsBetween :many
+SELECT id, tid, network_id, service_id, st_time, ed_time FROM epg_slots WHERE st_time >= $1::timestamp AND st_time < $2::timestamp ORDER BY st_time, id
+`
+
+type EPGSlotsBetweenParams struct {
+	Low  time.Time
+	High time.Time
+}
+
+func (q *Queries) EPGSlotsBetween(ctx context.Context, arg EPGSlotsBetweenParams) ([]EpgSlot, error) {
+	rows, err := q.db.Query(ctx, ePGSlotsBetween, arg.Low, arg.High)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []EpgSlot
+	for rows.Next() {
+		var i EpgSlot
+		if err := rows.Scan(
+			&i.ID,
+			&i.Tid,
+			&i.NetworkID,
+			&i.ServiceID,
+			&i.StTime,
+			&i.EdTime,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getState = `-- name: GetState :one
 SELECT value FROM sync_states WHERE key = $1
 `
@@ -413,7 +538,8 @@ func (q *Queries) ListStations(ctx context.Context) ([]ListStationsRow, error) {
 }
 
 const logoByDigest = `-- name: LogoByDigest :one
-SELECT logo FROM stations WHERE logo_digest = $1 LIMIT 1
+SELECT stations.logo FROM stations WHERE stations.logo_digest = $1
+UNION ALL SELECT channel_logos.logo FROM channel_logos WHERE channel_logos.logo_digest = $1 LIMIT 1
 `
 
 func (q *Queries) LogoByDigest(ctx context.Context, logoDigest *string) ([]byte, error) {
@@ -421,6 +547,42 @@ func (q *Queries) LogoByDigest(ctx context.Context, logoDigest *string) ([]byte,
 	var logo []byte
 	err := row.Scan(&logo)
 	return logo, err
+}
+
+const programKeysBetween = `-- name: ProgramKeysBetween :many
+SELECT ch_id, tid, st_time FROM programs
+WHERE (deleted IS NULL OR deleted = 0) AND st_time >= $1::timestamp AND st_time < $2::timestamp
+`
+
+type ProgramKeysBetweenParams struct {
+	Low  time.Time
+	High time.Time
+}
+
+type ProgramKeysBetweenRow struct {
+	ChID   int32
+	Tid    int32
+	StTime time.Time
+}
+
+func (q *Queries) ProgramKeysBetween(ctx context.Context, arg ProgramKeysBetweenParams) ([]ProgramKeysBetweenRow, error) {
+	rows, err := q.db.Query(ctx, programKeysBetween, arg.Low, arg.High)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ProgramKeysBetweenRow
+	for rows.Next() {
+		var i ProgramKeysBetweenRow
+		if err := rows.Scan(&i.ChID, &i.Tid, &i.StTime); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const programsBetween = `-- name: ProgramsBetween :many
@@ -709,42 +871,6 @@ func (q *Queries) ShortestLengths(ctx context.Context, tids []int32) ([]Shortest
 	for rows.Next() {
 		var i ShortestLengthsRow
 		if err := rows.Scan(&i.Tid, &i.Seconds); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const broadcastCounts = `-- name: BroadcastCounts :many
-SELECT ch_id, count(*) AS count FROM programs
-WHERE (deleted IS NULL OR deleted = 0) AND st_time >= $1::timestamp AND st_time < $2::timestamp
-GROUP BY ch_id
-`
-
-type BroadcastCountsParams struct {
-	Low  time.Time
-	High time.Time
-}
-
-type BroadcastCountsRow struct {
-	ChID  int32
-	Count int64
-}
-
-func (q *Queries) BroadcastCounts(ctx context.Context, arg BroadcastCountsParams) ([]BroadcastCountsRow, error) {
-	rows, err := q.db.Query(ctx, broadcastCounts, arg.Low, arg.High)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []BroadcastCountsRow
-	for rows.Next() {
-		var i BroadcastCountsRow
-		if err := rows.Scan(&i.ChID, &i.Count); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

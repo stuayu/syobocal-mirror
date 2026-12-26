@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { channelNames, entries } from '../composables/group';
 import { selection } from '../composables/panel';
 import { now } from '../composables/page';
 import { clock, noteParts, noteText } from '../lib/layout';
@@ -14,6 +15,7 @@ import RichText from './RichText.vue';
 // 1 日分の一覧。放送表の「一覧」と放送局のページで使う。
 const props = defineProps<{ programs: Program[]; channels: Map<number | string, ChannelInfo>; date: string; hideChannel?: boolean }>();
 const sorted = computed(() => [...props.programs].sort((a, b) => a.start - b.start || Number(a.ch_id) - Number(b.ch_id) || 0));
+const rows = computed(() => entries(sorted.value));
 const time = (program: Program) => {
   const { hour, minute } = clock(program.start, props.date);
   return `${two(hour)}:${two(minute)}`;
@@ -22,7 +24,7 @@ const time = (program: Program) => {
 
 <template>
   <ol class="programs">
-    <li v-for="p in sorted" :key="programKey(p)" :class="{ 'on-air': now >= p.start && now < p.end, selected: selection?.key === programKey(p) }">
+    <li v-for="{ program: p, others } in rows" :key="programKey(p)" :class="{ 'on-air': now >= p.start && now < p.end, selected: selection?.key === programKey(p) }">
       <time>{{ time(p) }}</time>
       <div>
         <p class="name">
@@ -37,6 +39,7 @@ const time = (program: Program) => {
         <p v-if="!hideChannel" class="channel">
           <RouterLink v-if="typeof p.ch_id === 'number'" :to="`/channels/${p.ch_id}/${date}`">{{ channels.get(p.ch_id)?.name }}</RouterLink>
           <template v-else>{{ channels.get(p.ch_id)?.name }}</template>
+          <span v-if="others.length" :title="channelNames({ program: p, others }, channels)"> ほか{{ others.length }}局</span>
         </p>
       </div>
     </li>

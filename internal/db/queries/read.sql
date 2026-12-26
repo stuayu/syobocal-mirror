@@ -115,7 +115,8 @@ SELECT id, network_id, service_id, kind, name, remote_key, region_order, ch_id, 
 FROM stations ORDER BY kind, region_order, remote_key, service_id;
 
 -- name: LogoByDigest :one
-SELECT logo FROM stations WHERE logo_digest = $1 LIMIT 1;
+SELECT stations.logo FROM stations WHERE stations.logo_digest = $1
+UNION ALL SELECT channel_logos.logo FROM channel_logos WHERE channel_logos.logo_digest = $1 LIMIT 1;
 
 -- name: AnnictID :one
 SELECT annict_id FROM annict_works WHERE tid = $1;
@@ -125,3 +126,16 @@ SELECT * FROM annict_slots WHERE st_time >= sqlc.arg(low)::timestamp AND st_time
 
 -- name: SlotKeys :many
 SELECT DISTINCT tid, network_id, service_id FROM annict_slots;
+
+-- name: EPGSlotsBetween :many
+SELECT * FROM epg_slots WHERE st_time >= sqlc.arg(low)::timestamp AND st_time < sqlc.arg(high)::timestamp ORDER BY st_time, id;
+
+-- name: EPGServices :many
+SELECT * FROM epg_services;
+
+-- name: ProgramKeysBetween :many
+SELECT ch_id, tid, st_time FROM programs
+WHERE (deleted IS NULL OR deleted = 0) AND st_time >= sqlc.arg(low)::timestamp AND st_time < sqlc.arg(high)::timestamp;
+
+-- name: ChannelLogos :many
+SELECT ch_id, logo_digest FROM channel_logos;

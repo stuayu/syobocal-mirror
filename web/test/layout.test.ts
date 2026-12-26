@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { addDays, clock, dayOf, delay, label, noteParts, noteText, parseComment, place, range, startOf } from '../src/lib/layout';
+import { addDays, clock, dayOf, delay, label, linkLabel, noteParts, noteText, parseComment, place, range, startOf } from '../src/lib/layout';
 
 const at = (text: string) => Date.parse(`${text}+09:00`);
 
@@ -38,4 +38,10 @@ test("station comment drops the emphasis mark and links URLs", () => {
   expect(noteText(comment)).toEqual("中継延長のため繰り下げ  公式");
   expect(noteParts(comment).filter((p) => p.url).map((p) => p.url)).toEqual(["https://example.com/news", "https://example.com/"]);
   expect(noteText(undefined)).toEqual("");
+});
+
+test('そのまま書かれた URL は行き先の名前で出す', () => {
+  const show = (text: string) => noteParts(text).map(linkLabel).join('');
+  expect(show('https://abema.tv/channels/anime-live/slots/8fr (無料TS1週間)')).toEqual('ABEMA ↗ (無料TS1週間)');
+  expect(show('[[公式 https://example.com/]] https://www.example.org/a/b')).toEqual('公式 example.org ↗');
 });

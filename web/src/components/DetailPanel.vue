@@ -28,6 +28,7 @@ const others = computed(() => {
 const note = computed(() => {
   const value = s.value!;
   const estimate = value.relayed ? [{ text: `${value.relayed}の番組からの推定です。実際の放送は局の番組表で確認してください。` }]
+    : value.epg ? [{ text: '放送波の番組表から取り込んだ予定です。' }]
     : value.annict ? [{ text: 'Annict に登録されている放送予定です。' }] : [];
   return [...estimate, ...noteParts(value.note)];
 });
