@@ -41,3 +41,14 @@ func TestMatchStopsAtBoundaries(t *testing.T) {
 		}
 	}
 }
+
+func TestMatchSkipsPromos(t *testing.T) {
+	x := Index{}
+	x.Add(1, "劇場版 テスト作品")
+	if _, ok := x.Match("アニメ「劇場版 テスト作品」 5分PR[字]"); ok {
+		t.Error("番宣を本編にしない")
+	}
+	if _, ok := x.Match("アニメ「劇場版 テスト作品」[字]"); !ok {
+		t.Error("本編は当てる")
+	}
+}

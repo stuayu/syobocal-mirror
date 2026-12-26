@@ -18,6 +18,8 @@ var (
 	marks  = regexp.MustCompile(`\[[^\]]{1,4}\]|【[^】]*】|<[^>]*>|≪[^≫]*≫`)
 	lead   = regexp.MustCompile(`(?i)^(tvアニメ|テレビアニメ|新アニメ|アニメ)[\s:★☆・/]*`)
 	quoted = regexp.MustCompile(`[「『]([^」』]+)[」』]`)
+	// 作品名を掲げた番宣。本編の放送ではない。
+	promo = regexp.MustCompile(`[0-9]+分(間)?PR|番宣|PR(番組|スポット)`)
 )
 
 func fold(s string) string {
@@ -71,6 +73,9 @@ func (x Index) longest(text string) (int32, bool) {
 
 // Match は番組名に当たる作品を返す。
 func (x Index) Match(name string) (int32, bool) {
+	if promo.MatchString(norm.NFKC.String(name)) {
+		return 0, false
+	}
 	text := strings.TrimSpace(marks.ReplaceAllString(norm.NFKC.String(name), " "))
 	text = lead.ReplaceAllString(text, "")
 	if tid, ok := x.longest(text); ok {
